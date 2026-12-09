@@ -133,6 +133,13 @@ reindex; add .kerby/knowledge/KNOWLEDGE.md
 expect 0 "a staged entry rename with a regenerated index is allowed"
 git -C "$REPO" commit -q -m "rename gamma"
 
+# 7b. A non-ASCII entry name (git quotes it in plain --name-only output) is still seen.
+entry "café" "Café"; add ".kerby/knowledge/café.md"
+expect 2 "a staged non-ASCII entry name with a stale index is blocked"
+reindex; add .kerby/knowledge/KNOWLEDGE.md
+expect 0 "a staged non-ASCII entry name with a regenerated index is allowed"
+git -C "$REPO" commit -q -m "cafe"
+
 # 8. Opt-out: knowledge.enabled: false in the staged agent-context.yaml → skipped.
 printf 'knowledge:\n  enabled: false\n' > "$REPO/agent-context.yaml"; add agent-context.yaml
 entry eps "Epsilon"; add .kerby/knowledge/eps.md

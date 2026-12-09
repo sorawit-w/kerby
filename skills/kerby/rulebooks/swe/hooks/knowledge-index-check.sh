@@ -76,8 +76,13 @@ INDEX_REL="$KDIR/KNOWLEDGE.md"
 
 # Fast exit: the staged state touches no top-level knowledge entry. --no-renames lists
 # both sides of a rename; works on an unborn branch (compares with the empty tree).
-git -C "$TOP" diff --cached --no-renames --name-only -- ":(top)$KDIR" 2>/dev/null \
-  | grep -qE '^\.kerby/knowledge/[^/]+\.md$' || exit 0
+# -z, never the default output: git quotes a non-ASCII name ("caf\303\251.md"), which
+# a path regex would miss — a silent skip on exactly the commit this check exists for.
+TOUCHED=0
+while IFS= read -r -d '' p; do
+  [[ "$p" =~ ^\.kerby/knowledge/[^/]+\.md$ ]] && { TOUCHED=1; break; }
+done < <(git -C "$TOP" diff --cached --no-renames --name-only -z -- ":(top)$KDIR" 2>/dev/null)
+[[ $TOUCHED -eq 1 ]] || exit 0
 
 TMPD=""
 trap '[[ -n "$TMPD" ]] && rm -rf "$TMPD"' EXIT
