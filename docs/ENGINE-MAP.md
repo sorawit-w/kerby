@@ -243,6 +243,7 @@ unit; per-section split is ring-fenced out.
 | `guardrails-scope-security` | prose (block, high) | behavioral | `references/guardrails.md` in place |
 | `intent-gate-on-behavior-change` (v9.12.0) | prose (eager, low) | behavioral | `references/intent-gate.md` in place — the forced `INTENT:` line (absorbed from fable-method) |
 | `status-provenance` (v10.2.0) | code | partial (`status-provenance-check.sh`; also git's `pre-commit` via `git_hook` since v10.3.0), gap named | `references/communication.md` § Status Tracking — STATUS.md holds position, never provenance |
+| `knowledge-index-fresh` (v10.15.0) | code | partial (`knowledge-index-check.sh`; also git's `pre-commit` via `git_hook`), gap named | `references/knowledge-management.md` — the staged `KNOWLEDGE.md` must match the index rebuilt from the staged entries (engine's `knowledge-reindex.sh --print`) |
 
 Plus `[commands]` (`{build,lint,test}_command`) and `[gate]` per the handoff.
 

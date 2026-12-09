@@ -3,6 +3,15 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.15.0] — 2026-12-09
+
+**swe 2.26.0 — a stale knowledge index is refused at commit time.** `KNOWLEDGE.md` kept showing as modified at the start of a session, before any work. The SessionStart service rebuilds its AUTO-INDEX block and writes the file when the result differs, so an edit there meant a stale index had already been committed: an entry added or renamed without a reindex, or a line added by hand that was not in sorted order or not in the generated form. The fix catches it at the commit that causes it. Moving the reindex to post-commit was rejected because it leaves the same unstaged edit, and auto-staging was rejected because it changes a commit without the author seeing it.
+
+- **New check `knowledge-index-fresh`** (swe, `severity = "block"`, so tier `recommended`) — **`hooks/knowledge-index-check.sh`** runs only when a commit touches a top-level `.kerby/knowledge/*.md` file. It copies the **staged** entries into a temp dir, rebuilds the index there, and blocks when the staged `KNOWLEDGE.md` differs. The message shows the difference and the fix (`knowledge-reindex.sh --force`, then `git add .kerby/knowledge/KNOWLEDGE.md`), or only the `git add` when the working-tree copy is already current. It never writes or stages anything. Two doors like `status-provenance`: the PreToolUse Bash hook and git's `pre-commit` (`git_hook`). The working tree is never compared, so an index that is stale only in the working tree does not block. It honors the builder's opt-outs (`knowledge.enabled: false`, no AUTO-INDEX markers) and fails open with a message when the builder cannot run. New `knowledge-index-check.test.sh` (52 assertions), written first.
+- **`resources/hooks/knowledge-reindex.sh --print`** — prints the regenerated `KNOWLEDGE.md` and writes nothing (exit 3 when it would skip). The check uses it, so the commit-time check and the SessionStart reindex share one index builder. `--force` and the post-commit mode are unchanged.
+- **Docs** — `resources/references/hooks.md` (the SessionStart reindex, git pre-commit and post-commit sections), `rulebooks/swe/references/hooks.md`, `references/knowledge-management.md` (the post-commit bullet no longer claims the index lands in the same commit), `references/threat-model.md`, the hook table in `skills/kerby/README.md`, `rulebooks/swe/README.md` and `docs/ENGINE-MAP.md`.
+- **`scripts/check-hook-disable-tier.test.sh`** — its hard-coded hook count was 11 and had been failing since `status-provenance` made it 12; it is now 13.
+
 ## [10.14.0] — 2026-11-20
 
 **swe 2.25.0 — three ideas absorbed from mattpocock/skills.** Matt renamed his glossary `CONTEXT.md` → `GLOSSARY.md` (upstream `d80fa0f`), and his setup skill now offers to `git mv` the old file. kerby's SessionStart hook only looked for `CONTEXT.md`, so after that move it recreated an empty one: two glossaries, and the agent reading the empty one. The installed copy of his skills now uses the new name, so this could happen at the next glossary write.

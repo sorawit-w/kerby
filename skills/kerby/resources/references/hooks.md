@@ -71,6 +71,8 @@ Runs at the start of every session. Three jobs:
 
 Why reindex on session start instead of post-commit? `KNOWLEDGE.md` is read by agents at the start of each session — that's the only moment freshness matters. Aligning regen with the read avoids per-project git-hook installation entirely. (For the case where the agent writes a new entry mid-session, see "Mid-session updates" below.)
 
+**A write here means a stale index was committed.** The reindex only writes when its result differs, so `KNOWLEDGE.md` showing as modified at session start means an entry was added or renamed without a reindex, or a line was added by hand. Where a rulebook ships a commit-time check for this — the bundled `swe`'s `knowledge-index-fresh`, a worked example — the stale index is refused at the commit that causes it (see git pre-commit below), and this reindex stays as the backstop for entries edited outside a hooked clone (the GitHub web editor, a repo without the git hook).
+
 Opt-out per project via `agent-context.yaml`:
 
 ```yaml
@@ -114,7 +116,7 @@ Defaults to enabled when the section is missing.
 
 **Each check's git door is the same enforcer as its `PreToolUse` door.** Today the
 declaring checks are the bundled `base`'s `secrets-staged` and `swe`'s `status-provenance`
-(worked examples; the file runs whatever in-scope checks declare `git_hook = "pre-commit"`).
+and `knowledge-index-fresh` (worked examples; the file runs whatever in-scope checks declare `git_hook = "pre-commit"`).
 Not a duplicate and not a replacement — the two doors see different things:
 
 | | PreToolUse hook | git `pre-commit` hook |
@@ -199,18 +201,19 @@ has since moved. A hook without that marker is someone else's and is never touch
 **Strictness:** Informational (no blocking)
 **Trigger:** git's native `post-commit` hook (not Claude Code lifecycle)
 
-**This hook is optional.** The SessionStart bootstrap above already keeps `KNOWLEDGE.md` fresh at the only moment it matters (session start). Wire post-commit only if you want index updates to land in the same commit as the entry changes that triggered them — useful for cleaner git history or shared-team conventions, unnecessary for solo workflows.
+**This hook is optional, and it does not keep a stale index out of a commit.** It runs after the commit, so the regenerated `KNOWLEDGE.md` is left unstaged for the next one — the same edit the SessionStart reindex would make. To refuse a stale index at the commit that causes it, use a commit-time check instead: the bundled `swe` ships `knowledge-index-fresh` (git pre-commit section above), which compares the staged index with one rebuilt from the staged entries using this script's `--print` mode.
 
-The script has two modes:
+The script has three modes:
 
 - **Default (no args)** — git-gated. Only regenerates if the just-made commit touched a `.kerby/knowledge/*.md` file other than `KNOWLEDGE.md`. Requires being in a git work tree. This is what the post-commit hook below uses.
 - **`--force`** — Always regenerates, no git checks. This is what `knowledge-bootstrap.sh` calls internally, and what the agent should call after writing a new entry mid-session.
+- **`--print`** — Builds the regenerated `KNOWLEDGE.md` from the files under the current directory and prints it to stdout, writing nothing. Exit 0 when it printed; exit 3 when it would skip (opted out, no `KNOWLEDGE.md`, no markers). Used by commit-time checks that run it over the staged entries, so they and the SessionStart reindex share one index builder.
 
-Either way:
+In every mode:
 
 - **Initial commits work.** Uses `git diff-tree --root` so the very first commit triggers an index build.
 - **Idempotent.** If regeneration produces no actual change, the file isn't touched (keeps `git status` clean).
-- **The regenerated `KNOWLEDGE.md` is left UNSTAGED.** Auto-amending the commit was deliberately rejected — it would mutate history under your feet.
+- **The regenerated `KNOWLEDGE.md` is left UNSTAGED** (`--print` writes nothing at all). Auto-amending the commit was deliberately rejected — it would mutate history under your feet.
 - **Marker-safe.** If `<!-- AUTO-INDEX:START -->` / `<!-- AUTO-INDEX:END -->` markers are missing, the script prints a one-line warning and exits without touching the file.
 - **Same opt-out** as `knowledge-bootstrap` — `agent-context.yaml: knowledge.enabled: false` skips it.
 
@@ -374,7 +377,7 @@ You can extend kerby's hooks by adding to your project's `.claude/settings.json`
 |--------------|--------------------------|----------------------|
 | Read project state first | Agent must remember | SessionStart injects state automatically |
 | Bootstrap `.kerby/knowledge/` on first use | Agent must remember (often forgets) | SessionStart scaffolds + flags stale entries |
-| Keep `KNOWLEDGE.md` index in sync with entries | Agent must remember on every entry change | SessionStart reindexes; agent calls `knowledge-reindex.sh --force` for mid-session updates |
+| Keep `KNOWLEDGE.md` index in sync with entries | Agent must remember on every entry change | A stale staged index is refused at commit time (swe's `knowledge-index-fresh`, both doors); SessionStart reindexes as the backstop; agent calls `knowledge-reindex.sh --force` for mid-session updates |
 | Never commit secrets | Agent must self-check | Already-staged secrets hard-blocked, for the forms a static pass can resolve — **but `git add x && git commit`, wrappers and aliases are not seen**, so the agent must still self-check (see `threat-model.md`) |
 | Never overwrite an existing `.env` | Agent must self-check | Hard-blocked before the edit happens — Edit/Write only, so a shell redirect still needs self-check (templates and creating an absent env file stay allowed) |
 | Run quality gates | Agent must remember | **Still must remember** — no hook verifies this; swe's post-commit reminder is advisory and disablable |

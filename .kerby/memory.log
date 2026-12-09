@@ -1897,3 +1897,20 @@ Commit: (this commit)
 Status: DONE (pending Codex on this push)
 Notes: context-bootstrap.test.sh 8/8 (cases c and c2 failed before the fix); session-start-context and knowledge-lint tests, check-hook-disable-tier, compat, validator (base, swe, skill-authoring) and plan-gate parity pass. In-session skill-evaluator: 29/30 across 6 split-role tests; the one miss (T1e, expected a propose-first step when the user supplied the term) is a rubric miss on pre-existing text, not this diff. Fresh-session evaluator recommended, not required (not the higher-bar class). A Plan-agent review before coding narrowed rule 7 to reviewers and added prepare's GLOSSARY.md handling and the NOTICE entry.
 Observations: T2's executor noted BOOTSTRAP § 2 asks to auto-generate a missing agent-context.yaml while the investigate route forbids writes; pre-existing, not changed here.
+
+[2026-12-09T08:00:00Z]
+Task: kerby 10.15.0 — refuse a commit whose staged KNOWLEDGE.md index is stale
+Action: KNOWLEDGE.md kept showing as modified at session start because the SessionStart reindex rewrites a stale committed index. New swe check knowledge-index-fresh (severity block, tier recommended, PreToolUse Bash + git pre-commit via git_hook): hooks/knowledge-index-check.sh copies the staged entries, KNOWLEDGE.md and agent-context.yaml into a temp dir, rebuilds the index with the engine's knowledge-reindex.sh --print (new mode, writes nothing, exit 3 on skip; --force and post-commit unchanged), and blocks on any byte difference with the fix named. Staged state only, never the working tree. Builder found through ~/.claude/kerby/install-root, not a relative path, so a materialized external copy cannot run a workspace script. A disabled builder fails open visibly rather than silently skipping. Placement swe, not base: the rule it enforces lives in swe's knowledge-management.md and base holds only floor safety rules. Docs: engine and swe hooks.md, knowledge-management.md post-commit bullet, threat-model row, both READMEs, ENGINE-MAP.
+Files: skills/kerby/rulebooks/swe/hooks/knowledge-index-check.sh, skills/kerby/rulebooks/swe/hooks/knowledge-index-check.test.sh, skills/kerby/resources/hooks/knowledge-reindex.sh, skills/kerby/rulebooks/swe/rulebook.toml, skills/kerby/resources/references/hooks.md, skills/kerby/rulebooks/swe/references/{hooks,knowledge-management,threat-model}.md, skills/kerby/rulebooks/swe/README.md, skills/kerby/README.md, docs/ENGINE-MAP.md, scripts/validate-rulebook.test.sh, scripts/check-hook-disable-tier.test.sh, skills/kerby/VERSION, .claude-plugin/{marketplace,plugin}.json, .codex-plugin/plugin.json, .kerby/rulebooks.toml, CHANGELOG.md, README.md, .kerby/memory.log
+Commit: (this commit)
+Status: DONE (pending Codex on this push)
+Notes: knowledge-index-check.test.sh 48 assertions pass (written first: 42 failures before the hook existed). Every hook test, check-hook-disable-tier (+ its test), compat, plan-gate parity, validator (base, swe, skill-authoring) and validate-rulebook.test.sh pass. Hook code and docs only, no directive changed, so skill-evaluator does not apply.
+Observations: check-hook-disable-tier.test.sh had failed on main since status-provenance (hard-coded count 11, real 12); now 13. SKILL.md's install worked-example table lists neither status-provenance-check.sh nor the new hook.
+
+[2026-12-09T08:20:00Z]
+Task: Codex round 1 on kerby 10.15.0 — a non-ASCII knowledge entry name skipped the check
+Action: Codex (P2): the fast exit read `git diff --cached --name-only` without -z, so git's quoting of a non-ASCII name (".kerby/knowledge/caf\303\251.md") failed the path regex and the check skipped in both doors. Correct. The fast exit now reads NUL-delimited paths, like the materialize loop already did. Test-first: the café case failed in both doors before the fix.
+Files: skills/kerby/rulebooks/swe/hooks/knowledge-index-check.sh, skills/kerby/rulebooks/swe/hooks/knowledge-index-check.test.sh, CHANGELOG.md, .kerby/memory.log
+Commit: (this commit)
+Status: DONE (pending Codex on this push)
+Notes: knowledge-index-check.test.sh 52 assertions pass; check-hook-disable-tier and status-provenance-check tests pass.

@@ -241,7 +241,7 @@ One hook ships with `kerby` to remove the most-forgotten chores:
 
 A second script, **`knowledge-reindex`**, is what `knowledge-bootstrap` calls internally for the index regeneration. It can also be called directly:
 - By the agent, with `--force`, immediately after writing a new entry mid-session (so the index reflects the change without waiting for the next session).
-- As an optional git post-commit hook (without `--force`), if you want index updates to land in the same commit as entry changes.
+- As an optional git post-commit hook (without `--force`). It leaves the regenerated index unstaged for your next commit. What keeps a stale index out of a commit is swe's `knowledge-index-fresh` check, which refuses a commit whose staged `KNOWLEDGE.md` does not match its staged entries.
 
 Default-on. Opt out per project with `agent-context.yaml: knowledge.enabled: false`. See `references/hooks.md` for wiring details.
 

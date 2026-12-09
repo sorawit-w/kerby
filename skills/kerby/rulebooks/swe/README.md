@@ -115,13 +115,14 @@ host dependency (and the secret-scan floor is `base`'s, registered directly by i
 
 ## Checks
 
-Thirteen checks: seven hook-backed (`destructive-git` — floor, `protected-branch-commit`,
+Fourteen checks: eight hook-backed (`destructive-git` — floor, `protected-branch-commit`,
 `protect-env`, `env-read-warning`, `high-stakes-routing`, `hollow-test-heuristic`,
-`status-provenance`) and six prose gates (`operating-rules` = BOOTSTRAP,
+`status-provenance`, `knowledge-index-fresh`) and six prose gates (`operating-rules` = BOOTSTRAP,
 `quality-gate-tiers`, `verification-before-completion`, `security-lens`,
 `guardrails-scope-security`, `intent-gate-on-behavior-change`).
-`status-provenance` also has a git door: it runs from git's `pre-commit` when
-`kerby install` Phase 3 is accepted, chained after `base`'s secret scan.
+`status-provenance` and `knowledge-index-fresh` also have a git door: they run from
+git's `pre-commit` when `kerby install` Phase 3 is accepted, chained after `base`'s
+secret scan.
 Declared enforcement is honest: `kerby status` shows what is mechanically bound
 versus behavioral, per check.
 
