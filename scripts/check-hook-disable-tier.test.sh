@@ -65,8 +65,8 @@ echo "$OUT" | grep -q "^unclassified: 0$" \
 # Every enumerated script must actually be reported on — under-coverage is the exact
 # failure this guard was written to avoid, so assert the count, not just the exit code.
 n=$(echo "$OUT" | grep -cE '^(PASS|FAIL|ERROR): ')
-[[ "$n" -eq 11 ]] && pass "real tree: all 11 scripts classified" \
-                  || fail "real tree: classified $n scripts (expected 11)"
+[[ "$n" -eq 13 ]] && pass "real tree: all 13 scripts classified" \
+                  || fail "real tree: classified $n scripts (expected 13)"
 # hollow-test-check.sh is the file a naive `grep -v test` silently drops. Name it
 # explicitly so that shortcut can never be reintroduced unnoticed.
 echo "$OUT" | grep -q "hollow-test-check.sh" \
@@ -290,7 +290,7 @@ R="$(fresh_root 15)"
 sed -i '' 's/^\[\[check\]\]/  [[check]]/' "$R/skills/kerby/rulebooks/swe/rulebook.toml"
 run_guard "$R"
 n=$(echo "$OUT" | grep -cE '^(PASS|FAIL|ERROR): ')
-[[ "$n" -eq 11 ]] && pass "case 15: indented [[check]] headers keep all 11 hooks covered" \
+[[ "$n" -eq 13 ]] && pass "case 15: indented [[check]] headers keep all 13 hooks covered" \
                   || fail "case 15: indented headers dropped coverage to $n hooks"
 
 # --- Case 16: derivation is manifest-driven for base too --------------------

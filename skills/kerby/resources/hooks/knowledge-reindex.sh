@@ -9,11 +9,17 @@
 #   --force   — Always regen, no git checks. Used by knowledge-bootstrap.sh
 #               on session start, and safe for the agent to call directly
 #               after writing a new entry.
+#   --print   — Build the regenerated KNOWLEDGE.md and print it to stdout;
+#               write nothing. Exit 0 = printed; exit 3 = skipped (opted out,
+#               no KNOWLEDGE.md, no AUTO-INDEX markers) and nothing printed.
+#               Used by swe's knowledge-index-check.sh, which runs it in a
+#               temp dir holding the STAGED entries, so the commit-time check
+#               and the SessionStart reindex share one index builder.
 #
 # The default (post-commit) mode is OPTIONAL — knowledge-bootstrap.sh
-# (SessionStart) already calls this script with --force, so a per-project
-# post-commit hook is only needed if you want index changes to land in the
-# same commit as entry changes (cleaner git history). See references/hooks.md.
+# (SessionStart) already calls this script with --force. A post-commit run
+# leaves the index unstaged for the next commit; refusing a stale index at the
+# commit itself is a commit-time check's job (--print). See references/hooks.md.
 #
 # Behavior either way:
 # - The regenerated KNOWLEDGE.md is left UNSTAGED. Review and commit
@@ -45,9 +51,12 @@ done
 unset _KR_LOCALE
 
 FORCE=0
-if [[ "${1:-}" == "--force" ]]; then
-  FORCE=1
-fi
+PRINT=0
+SKIP_RC=0   # a skip is a success for --force/post-commit; --print reports it as 3
+case "${1:-}" in
+  --force) FORCE=1 ;;
+  --print) FORCE=1; PRINT=1; SKIP_RC=3 ;;
+esac
 
 case ",${CODING_RULES_HOOK_DISABLED:-}," in
   *,knowledge-reindex,*) exit 0 ;;
@@ -61,7 +70,7 @@ if [[ -f "agent-context.yaml" ]]; then
     in_block && /^[[:space:]]+enabled:[[:space:]]*false[[:space:]]*$/ { found=1 }
     END { exit found ? 0 : 1 }
   ' agent-context.yaml; then
-    exit 0
+    exit "$SKIP_RC"
   fi
 fi
 
@@ -85,14 +94,14 @@ fi
 INDEX=".kerby/knowledge/KNOWLEDGE.md"
 if [[ ! -f "$INDEX" ]]; then
   echo "knowledge-reindex: $INDEX missing; skipping." >&2
-  exit 0
+  exit "$SKIP_RC"
 fi
 
 if ! grep -q 'AUTO-INDEX:START' "$INDEX" || ! grep -q 'AUTO-INDEX:END' "$INDEX"; then
   echo "knowledge-reindex: AUTO-INDEX markers not found in $INDEX." >&2
   echo "  Add <!-- AUTO-INDEX:START --> and <!-- AUTO-INDEX:END --> markers" >&2
   echo "  to enable index regeneration. Skipping for now." >&2
-  exit 0
+  exit "$SKIP_RC"
 fi
 
 # Build the new index block.
@@ -183,6 +192,12 @@ awk -v block_file="$TMP_BLOCK" '
   /AUTO-INDEX:END/ { in_block=0 }
   !in_block { print }
 ' "$INDEX" > "$TMP_OUT"
+
+if [[ "$PRINT" == "1" ]]; then
+  cat "$TMP_OUT"
+  rm -f "$TMP_OUT" "$TMP_BLOCK"
+  exit 0
+fi
 
 # Only overwrite if the content actually changed (keeps git status clean).
 if ! cmp -s "$TMP_OUT" "$INDEX"; then

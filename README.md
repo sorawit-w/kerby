@@ -217,7 +217,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.14.0` — swe 2.25.0: a repo that names its glossary `GLOSSARY.md` (the mattpocock/skills rename) no longer gets a second, empty `CONTEXT.md`; reviewer sub-agents start with a fresh context; and two more fake tests no longer count as evidence.
+Current release: `10.15.0` — swe 2.26.0: a commit that touches `.kerby/knowledge/` is refused when its staged `KNOWLEDGE.md` index is stale, so the next session no longer opens with an index edit nobody made.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

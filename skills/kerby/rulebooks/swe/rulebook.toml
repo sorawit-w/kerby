@@ -6,7 +6,7 @@
 # uniform confinement, no builtin exemption.
 # Contract: docs/rulebook-contract.md (contract 2).
 id = "swe"
-version = "2.25.0"
+version = "2.26.0"
 contract = 2
 accepts = ["git_change"]
 extends = ["base"]
@@ -193,6 +193,18 @@ git_hook = "pre-commit"                   # also runs as git's pre-commit (`--gi
                                           # file install Phase 3 writes for every git_hook check
 gap = "fails open, visibly, when the guard script is missing; the PreToolUse door reads command text and scans the cwd repo, so a wrapper (`env`, `bash -c`), a git alias, or a `-C`/`cd` target in another repo is caught only by the git door; the git door is skipped by `git commit --no-verify` and is absent until install Phase 3 is accepted in that clone"
 severity = "block"                        # STATUS.md holds position, never provenance — a version, SHA or PR number is refused at commit time
+
+[[check]]
+id = "knowledge-index-fresh"
+kind = "code"
+needs = ["staged_content"]
+enforcement = "partial"
+enforcer = "hooks/knowledge-index-check.sh"   # rebuilds the index from the STAGED entries with the engine's knowledge-reindex.sh --print and compares
+event = "PreToolUse"
+matcher = "Bash"
+git_hook = "pre-commit"                   # same one pre-commit file as status-provenance and the secret scan
+gap = "fails open, visibly, when the engine's index builder cannot run (no install-root pointer, a builder older than --print, or one disabled with CODING_RULES_HOOK_DISABLED=knowledge-reindex); the PreToolUse door reads the index before the command runs, so a `git add`/`-a` in the same command, a wrapper or an alias is caught only by the git door; the git door is skipped by `git commit --no-verify` and is absent until install Phase 3 is accepted in that clone"
+severity = "block"                        # a stale committed index is rewritten by the next session's SessionStart reindex — refuse it at the commit that causes it
 
 # --- commands: user-invocable flows this rulebook provides (V2/V3) ----------
 
