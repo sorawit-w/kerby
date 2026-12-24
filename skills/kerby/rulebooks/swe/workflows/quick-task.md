@@ -91,20 +91,19 @@ If you can't state it cleanly, the task doesn't fit. Switch workflows.
    | **The LOC budget only** | Stands. The risk criteria were cleared before the first edit, so this is bounded work that merely grew. Writing step 4's block over existing code is licensed here and nowhere else: read your own `git diff` and record what changed rather than describing intentions. | Resume. |
    | **A risk criterion** — new file, test, schema, contract, high-stakes path, or new logic | Say plainly what is on disk and offer to revert it — it reached the tree without the gate it was owed. | Resume only once step 5's approval, if the grade required one, has been given. Existing code does not approve itself. |
 
-   The risk row should be unreachable: § Fit Check verifies all of those against the file list before anything is written. Reaching it means that block was skipped or a target changed under you — note it in `.kerby/memory.log` as a miss, not a routine path.
+   The risk row should be unreachable: § Fit Check verifies all of those against the file list before anything is written. Reaching it means that block was skipped or a target changed under you — note it in the log entry as a miss, not a routine path.
 
    **3b. Quality-check (only if 3a passed):** while iterating, run the cheap check for what you are touching — `{lint_command}` for config/docs/comments/formatting, `{lint_command}` + related tests for logic.
 
    At commit time the tier is re-picked from the **staged diff**, not inherited from the iteration check above. `references/quality-gates.md` § At Commit Time is the single authority for that selection — follow it there rather than restating it here. In practice a quick task usually lands on Standard (`{build_command} && {lint_command} && {test_command}`); Quick applies only when nothing staged feeds a gate, which is narrower than "the file ends in `.md`".
-4. **Commit:**
+4. **Write the log entry** — `references/communication.md` § Session Logging. If you deferred anything, add one entry to the sink `references/guardrails.md` § Where a finding goes selects. Usually nothing: a quick task that needed a deferral was probably not a quick task.
+5. **Commit** the change and its log entry together:
    ```bash
    git add <specific-files>
    git commit -m "<type>(<scope>): <description>"
    ```
-5. **Log** — append to `.kerby/memory.log` (the entry carries the commit SHA, so it necessarily follows step 4 — see `references/communication.md` § Session Logging).
-6. **Record anything you deferred** — one entry in the sink `references/guardrails.md` § Where a finding goes selects. Usually nothing: a quick task that needed a deferral was probably not a quick task.
-7. **Commit the log.** `.kerby/memory.log` is tracked shared state, so step 5 leaves the tree dirty. `git status --short` must be empty before you finish; commit and push the log entry (and any roadmap line) if it is not.
-8. **Tell the developer how to verify** — emit the **How to Verify** block per `BOOTSTRAP.md` § 4 (Manual Verification Instructions).
+6. **Working tree clean** — `git status --short` must be empty before you finish; commit and push anything outstanding.
+7. **Tell the developer how to verify** — emit the **How to Verify** block per `BOOTSTRAP.md` § 4 (Manual Verification Instructions).
 </do_it>
 
 <escalate>

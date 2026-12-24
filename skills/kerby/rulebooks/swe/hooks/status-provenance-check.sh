@@ -46,7 +46,7 @@
 # refused. Decline the PreToolUse door at `kerby install` Phase 2 if you do not
 # want it; the git door is declined only by declining Phase 3 as a whole, which
 # also drops the git-side secret scan that shares its file. To get a commit
-# through, move the token out of STATUS.md — into memory.log or the commit
+# through, move the token out of STATUS.md — into the log entry or the commit
 # message, where it belongs — in whichever copy the message names.
 #
 # CEILINGS, stated:
@@ -134,7 +134,7 @@ run_guard() { # $1 = file to scan, $2 = which copy; blocks (exit 2) on a hit
     else
       echo "Both the staged and the working-tree copy are checked on every commit, whatever the flags."
     fi
-    echo "Fix: name the change in words in the $2 copy, keep the number in the commit message or memory.log, and re-stage. This check is not disablable — decline it at 'kerby install' if you do not want it."
+    echo "Fix: name the change in words in the $2 copy, keep the number in the commit message or the log entry, and re-stage. This check is not disablable — decline it at 'kerby install' if you do not want it."
     echo "See kerby guardrails (rulebooks/swe/references/communication.md § Status Tracking; hooks/status-provenance-check.sh)."
   } >&2
   [[ -n "$TMPF" ]] && rm -f "$TMPF"

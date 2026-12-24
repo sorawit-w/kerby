@@ -157,7 +157,7 @@ See `sub-agent-coordinator` § Picking the Role for the full protocol. kerby add
 
 ## Platform Fallback
 
-If your agent platform does not support sub-agents, implement sequentially. Each implementation task should still follow the task loop (implement → check → commit → log → repeat).
+If your agent platform does not support sub-agents, implement sequentially. Each implementation task should still follow the task loop (implement → check → commit → repeat).
 
 ---
 

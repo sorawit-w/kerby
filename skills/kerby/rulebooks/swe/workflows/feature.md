@@ -145,9 +145,8 @@ Whether you implement yourself or coordinate sub-agents, repeat this loop for ea
 │              git commit -m "<type>(<scope>): <description>"
 │              If commit completes a ROADMAP feature, flip [~] → [x]
 │              and sweep to ## Shipped (immediately or in batches)
-│   5. LOG    — Append to .kerby/memory.log (see BOOTSTRAP.md section 4 for format)
-│   6. PUSH   — In multi-session work: git push
-└─── 7. REPEAT — Go to step 1 for the next task
+│   5. PUSH   — In multi-session work: git push
+└─── 6. REPEAT — Go to step 1 for the next task
 ```
 
 ### Iteration Check Tiers (step 3)
@@ -210,7 +209,7 @@ Complete ALL of these before declaring done:
    {build_command} && {lint_command} && {test_command}
    ```
 2. **Project state written — before the commit, not after.** These are shared, committed artifacts (`references/communication.md` § Session Logging), so they belong to the change that produced them. Writing them after the commit is what leaves them dangling outside the PR:
-   - **`.kerby/memory.log`** — session summary appended
+   - **The log entry** — one for the whole change, created or brought up to date (`references/communication.md` § Session Logging)
    - **`.kerby/STATUS.md`** — where things stand, not what happened. **Read `references/communication.md` § Status Tracking before writing it** — that section is the authority on what may and may not go in this file, and it is not loaded until you read it
    - **`.kerby/knowledge/` entry** — a new decision, convention, or lesson. Propose before writing; skip if nothing applies
    - **`CONTEXT.md`** — new domain terms used 2+ times. See `references/domain-glossary.md`
@@ -227,12 +226,12 @@ Complete ALL of these before declaring done:
    2. Emit one line per case: `outcome: <case> — match | mismatch | not exercised`.
    3. On any `mismatch`, classify the cause and route — **only one branch changes code**:
       - **Code wrong** (real bug) → fix via the § 5 task loop, bounded by the existing circuit breaker (`references/working-patterns.md`: 3 no-progress / same error 3×; `references/error-handling.md`: build 5 / test 3 / lint 5 → BLOCKED). No new loop.
-      - **Prediction wrong** (system is fine) → update the § 3 Expected Outcome with a one-line reason and log it to `.kerby/memory.log` (recurring wrong predictions signal mis-calibrated planning). No code change.
+      - **Prediction wrong** (system is fine) → update the § 3 Expected Outcome with a one-line reason and add it to the log entry's `Notes:` (recurring wrong predictions signal mis-calibrated planning). No code change.
       - **Ambiguous** → STOP. Surface both artifacts + your hypothesis. The human adjudicates.
 
    Realized evidence is recorded as-observed — never edited to match the prediction (`references/validation.md` Iron Law).
 7. **DEVELOPER_TODO.md created** if any human actions are needed (API keys, cloud resources, etc.)
-8. **Working tree clean — the terminal gate.** Re-run `git status`. Step 3 is not the last thing that writes: step 6 (Realized Outcomes) can find a real bug and change code, step 7 can add `DEVELOPER_TODO.md`, per-iteration `memory.log` entries from the § 5 loop are still uncommitted, and a late knowledge entry can land here too. Commit **and push** anything outstanding now, before the PR exists — a commit that never leaves the machine is not in the PR either.
+8. **Working tree clean — the terminal gate.** Re-run `git status`. Step 3 is not the last thing that writes: step 6 (Realized Outcomes) can find a real bug and change code, step 7 can add `DEVELOPER_TODO.md`, and a late knowledge or log-entry edit can land here too. Commit **and push** anything outstanding now, before the PR exists — a commit that never leaves the machine is not in the PR either.
 
    ```bash
    git status --short          # must be empty
@@ -243,7 +242,7 @@ Complete ALL of these before declaring done:
 
    This gate is why step 2 is not sufficient on its own. Ordering alone would still leave whatever steps 5–7 produced sitting outside the PR — which is the failure this section was reordered to fix.
 
-   **If step 9 itself writes anything** — the Preserve-branch option notes the branch and reason in `.kerby/memory.log` — commit and push that too, then re-run this check. Finalization is the one step that can dirty the tree after its own gate.
+   **If step 9 itself writes anything** — the Preserve-branch option notes the branch and reason in the log entry — commit and push that too, then re-run this check. Finalization is the one step that can dirty the tree after its own gate.
 
 9. **Branch finalization — pick one of four options** (ask the user if unclear):
 
@@ -251,7 +250,7 @@ Complete ALL of these before declaring done:
    |--------|-------------|--------|
    | **Open PR** (default) | Work is ready for human review | Push branch; open PR; if a worktree was used, keep it until the PR is merged |
    | **Merge locally** | Solo project, fast-path, or approved | `git checkout <base>`, merge; if a worktree was used, `git worktree remove .worktrees/<name>` |
-   | **Preserve branch** | More work expected later | Note branch + reason in `.kerby/memory.log`; keep the worktree if one was used |
+   | **Preserve branch** | More work expected later | Note branch + reason in the log entry; keep the worktree if one was used |
    | **Discard** | Work is a dead-end or spike | Requires explicit "discard" confirmation from user; then leave the branch: `git worktree remove --force .worktrees/<name>` if one was used, else `git checkout <base>` — and only then `git branch -D <branch>` (git refuses to delete a checked-out branch) |
 
    On an in-place branch (the default), skip the worktree actions — they apply only when an escalation trigger created one.

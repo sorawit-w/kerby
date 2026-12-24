@@ -40,7 +40,7 @@ After completing a task, scan your changes. Propose adding a glossary entry when
 3. **A new top-level module** was created that becomes shared vocabulary.
 
 **Do not add:**
-- Session-ephemeral terms — those go in `.kerby/STATUS.md` or `memory.log`.
+- Session-ephemeral terms — those go in `.kerby/STATUS.md` or the log entry.
 - Implementation trivia (*"the for-loop in `parseRow`"*).
 - Technology names already obvious from `package.json` / `agent-context.yaml`.
 - Decisions or lessons — those belong in `.kerby/knowledge/`.

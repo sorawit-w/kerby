@@ -4,7 +4,7 @@
 # skills/kerby/CLAUDE.md, not this rulebook.
 # Contract: docs/rulebook-contract.md (contract 2). Extends base (implicit).
 id = "skill-authoring"
-version = "1.2.0"
+version = "1.2.1"
 contract = 2
 accepts = ["*"]
 description = "Skill-authoring gate: no skill change ships as verified without a fresh skill-evaluator pass against the exact text being shipped."

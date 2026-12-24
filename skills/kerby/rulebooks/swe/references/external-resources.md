@@ -103,7 +103,7 @@ When you discover a useful external skill, tool, or resource:
 1. **Verify quality** — check the repo's stars, maintenance, documentation
 2. **Test compatibility** — confirm it works with the current agent platform
 3. **Add to this file** — include name, description, signals, install command, and source URL
-4. **Note it in `.kerby/memory.log`** — so the discovery is tracked
+4. **Note it in the log entry** — so the discovery is tracked
 
 ### Entry Template
 

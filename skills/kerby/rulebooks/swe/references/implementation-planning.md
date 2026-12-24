@@ -339,17 +339,7 @@ chore(setup): initialize monorepo structure
 
 ## Logging Progress
 
-After each task, update `.kerby/memory.log` using the canonical format from `communication.md`. Example:
-
-```
-[2025-02-09T10:30:00Z]
-Task: setup-001 (Initialize Bun monorepo)
-Action: Scaffolded monorepo with workspaces and build scripts
-Files: package.json, bunfig.toml, apps/, packages/
-Commit: abc123def
-Status: DONE
-Notes: Duration ~45min. Configured workspaces, added build scripts.
-```
+Task states live in `implementation-plan.yaml`. The log holds one entry per change, not one per task: write the log entry before the final commit (`references/communication.md` § Session Logging). When several tasks land together, it names them in `Notes:`.
 
 ---
 
@@ -362,8 +352,8 @@ Execute directly without delegation:
 2. Find next READY task
 3. Execute
 4. Verify
-5. Commit
-6. Mark DONE
+5. Mark DONE
+6. Commit, the plan file included
 7. Repeat
 
 ### Sub-Agents (5-15 tasks)
@@ -389,19 +379,19 @@ If session may end, document state for resumption:
 | File | Record |
 |------|--------|
 | `.kerby/STATUS.md` | Current phase, milestone, next task |
-| `.kerby/memory.log` | Session summary, blockers |
+| the log entry | What happened, blockers |
 | `implementation-plan.yaml` | Task states, progress |
 
 At session end:
 1. Update `STATUS.md`
-2. Log session end in `memory.log`
-3. Commit all work, including the two files above — they are tracked, so committing first would strand them
+2. Update the log entry
+3. Document blockers in `.kerby/BLOCKERS.md`
 4. Ensure build passes
-5. Document blockers in `.kerby/BLOCKERS.md`
+5. Commit all work LAST, including the files above — they are tracked, so committing first would strand them
 
 At session resume:
 1. Read `STATUS.md`
-2. Read recent `memory.log` entries
+2. Read the newest log entry
 3. Find next READY task
 4. Verify build
 5. Continue

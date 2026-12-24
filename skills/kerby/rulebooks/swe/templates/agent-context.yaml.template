@@ -63,8 +63,7 @@ ai:
   usage: []
   notes: []
   memoryPolicy:
-    logTo: .kerby/memory.log
-    maxEntries: 200
+    logTo: .kerby/memory/
   # Grade (1–7) at/above which a written plan is required before code (default 4 = beyond
   # trivial). Also gates routing: quick-task is reachable only when grade < this value.
   # Lower = more coverage but risks plan-fatigue (a gate that always fires gets skimmed past).

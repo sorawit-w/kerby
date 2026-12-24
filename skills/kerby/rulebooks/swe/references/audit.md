@@ -73,7 +73,7 @@ Agent judgment. Each finding must **name the heuristic it used** so a human can 
 | **Shortcut without upgrade-trigger** | a known smell (O(n²) over a collection, in-memory accumulation, inline-vs-extracted) with no adjacent comment naming the measurable flip condition. | `working-patterns.md` + `validation.md` gate |
 | **Hollow / stub tests** | tests asserting nothing, always-true assertions, `.skip`/`.only`, 0-match runs, stubs returning constants counted as coverage, expected values recomputed the way the code computes them, tests that assert only internal calls or call counts. | `validation.md` § What Counts as Evidence |
 
-**Partials** (`partial` — check the visible slice, declare the blind spot): protected-branch direct commits (git topology is lossy post-merge), `.kerby/memory.log` cadence (presence/rough-cadence only — can't judge content), docs-not-updated-with-behavior (can't confirm behavior actually changed).
+**Partials** (`partial` — check the visible slice, declare the blind spot): protected-branch direct commits (git topology is lossy post-merge), one log entry per change (presence only, in `.kerby/memory/` or an old `.kerby/memory.log` — can't judge content), docs-not-updated-with-behavior (can't confirm behavior actually changed).
 
 **Process-only** (never checked — listed in the banner): evidence-based verification, diagnosis-with-evidence, resource cleanup, manual-verify instructions, sub-agent delegation, ambiguity-before-cost, output discipline, don't-print-secrets-in-chat, install-approval, stay-on-task, don't-merge, worktree-escalation reasoning.
 
@@ -223,7 +223,7 @@ audit --full security     security only, whole repo
 | `security` | committed secrets; SAST (semgrep) — `--sast`; vulnerable dependencies — `--sast` |
 | `quality` | dead code, abstraction-for-one-use, shortcut-without-upgrade-trigger, hollow/stub tests |
 | `data` | schema change without migration |
-| `git-hygiene` | commit-type discipline, protected-branch commits, `.kerby/memory.log` cadence |
+| `git-hygiene` | commit-type discipline, protected-branch commits, one log entry per change |
 | `docs` | docs-not-updated-with-behavior |
 
 A **novel rule** (one not in this table) is assigned a dimension by live classification when the audit walks the corpus; the banner notes that tail is approximate (`inferred` dimensioning). Seed checks are never re-inferred.

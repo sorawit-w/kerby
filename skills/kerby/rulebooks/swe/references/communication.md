@@ -34,43 +34,65 @@ Include the issue/ticket ID when the task is tracked in an external system (Line
 
 ## Session Logging
 
-**This is the canonical format for `.kerby/memory.log`.** All other references point here. Append at every commit gate, and at every finish or checkpoint step — the two entry shapes described below, both anchored to a commit (create the file if missing):
+**This section is the only place that defines a log entry.** Every other file says "write the log entry" and points here.
+
+**One entry per change.** A change is what lands on the base branch together, usually one pull request. More commits, review rounds or sessions on the same branch update that entry; they do not add another.
+
+| | |
+|---|---|
+| **When** | Create the entry at the first checkpoint or blocker, or else at the finish, **before the final commit**, so it lands with the work it describes. Update it while the branch is open. The task loop has no log step. |
+| **Path** | `.kerby/memory/<YYYY-MM>/<YYYY-MM-DDTHHMMZ>-<slug>.md`. The time is UTC from the real clock (`date -u +%Y-%m-%dT%H%MZ`), never a guess. The slug is lower-case letters, digits and single hyphens. The name never changes after creation: session start sorts by it and skips a name with another shape. |
+| **After it lands** | Never edit, rename or delete it. A correction is a new entry that names the old one. |
+| **Two agents on one branch** | Each writes its own file. |
 
 ```
 [YYYY-MM-DDTHH:MM:SSZ]
-Task: [task-id or description]
-Action: [what you did]
-Files: [modified files]
-Commit: [SHA — or `(pending)`; see below]
-Status: DONE | BLOCKED
-Notes: [decisions, next steps]
+Task: [the result, under 120 characters — session start lists this line]
+Action: [what changed, in 1–2 sentences]
+Evidence: [what proved it — the command and its result]
+Status: IN PROGRESS | DONE | BLOCKED
+Notes: [reasons, failed attempts, lessons from review, next steps]
 Observations: [optional — neutral facts noticed during the task, e.g. "Build took 47s",
   "npm audit shows 3 moderate vulnerabilities", "Test suite: 312 tests, 2 skipped"]
 ```
 
+**No `Files:` or `Commit:` field — git knows both.** `git log --diff-filter=A -- <entry file>` finds the commit that brought an entry in. When an entry must name an exact text that was evaluated or audited, name its git tree hash: after a squash merge the branch's commit SHAs point at nothing on the base branch.
+
 **Observations are facts, not suggestions.** Record what you noticed — build times, warnings, skipped tests, deprecation notices, audit results. Do NOT recommend actions or suggest improvements. The developer decides what to act on.
 
-This governs things you noticed in code you did not touch. Work you deliberately deferred out of **your own** change is a different artifact — name it and record it in the deferral sink (`references/guardrails.md` § Where a finding goes). One of that section's fallbacks is this file's own `Notes:` field, which is why the rule here is *not in Observations* rather than *never in this file*.
+This governs things you noticed in code you did not touch. Work you deliberately deferred out of **your own** change is a different artifact — name it and record it in the deferral sink (`references/guardrails.md` § Where a finding goes). One of that section's fallbacks is the entry's own `Notes:` field, which is why the rule here is *not in Observations* rather than *never in the log*.
 
-**`Commit:` is `(pending)` when the entry precedes its own commit.** A commit cannot contain its own SHA, so the finish-step entry — written *before* the commit that carries it, see below — records `(pending)`. Per-iteration entries written inside the task loop run *after* their commit and carry the real SHA. Both shapes are correct; which one applies is decided by where in the workflow the entry is written.
+### Which layout this project uses
 
-### `memory.log` is shared project history — commit it
+- **Only `.kerby/memory.log` exists** (an empty `.kerby/memory/` counts as absent) → keep using it, by § The old layout below.
+- **Anything else** → the folder. A folder that holds an entry wins over an old `logTo` in `agent-context.yaml`.
+- **Both exist** → write to the folder and leave `memory.log` **frozen**: no edit, no pointer line, no deletion. Another branch may still append to it, and an unchanged file cannot conflict. `kerby swe migrate-log` moves the old entries into the folder when the team is ready.
 
-`.kerby/memory.log` is tracked and committed, not machine-local. It is how a project's history follows the repo across machines and teammates instead of living in one checkout. Three consequences:
+Never start the folder in a project that has only `memory.log`; moving is the developer's decision, made with that command.
 
-- **It belongs to the change that produced it.** Two kinds of entry, two orderings, and conflating them is what left state stranded outside PRs:
-  - The **finish-step entry** (the session summary) is written *before* the finish commit, so it lands inside the same PR as the work it describes. `feature.md` § 7, `bugfix.md` § 6 and `new-project.md` order it that way. Its `Commit:` field is `(pending)`.
-  - The **per-iteration entry** inside the task loop (`BOOTSTRAP.md` § 5: implement → check → commit → LOG) necessarily *follows* its commit, because it records that commit's SHA. `quick-task.md` describes this shape.
+### The log is shared project history — commit it
 
-  A per-iteration entry is therefore uncommitted the moment it is written. Something must sweep it up: each task-type workflow's **terminal clean-tree gate** does, and `quick-task.md` commits the log as its own step. If a workflow you are following has neither, commit and push the log yourself before finishing.
+It is tracked and committed, not machine-local. It is how a project's history follows the repo across machines and teammates instead of living in one checkout.
 
-  **Checkpoint and session-end paths follow the finish-step ordering, not the loop ordering** — `BOOTSTRAP.md` § 6, `references/context-management.md`, `references/implementation-planning.md` and `references/working-patterns.md` all write `STATUS.md` and `memory.log` *first* and commit last. A checkpoint that commits before writing its own state strands exactly the state the next session needs, which defeats the checkpoint.
+**No merged entry may change or disappear.** Git often merges such an edit cleanly, so nothing warns you. Before the final commit lands, compare with the base branch:
+
+```bash
+git diff --no-renames --name-status --diff-filter=a $(git merge-base <base> HEAD) -- .kerby/memory/
+```
+
+It must print nothing. A line means an entry that was already on the base branch was edited, renamed or deleted: restore it, and write the correction as a new entry. (After `migrate-log`, the same rule covers the entries it created.)
+
+**An old branch that still appends to a deleted `memory.log`** gives a conflict: deleted on one side, changed on the other. Keep the deletion, and move each entry that only the branch has into its own file, named from its own timestamp.
+
+### The old layout: one `memory.log`
+
+Same rules: one entry per change, the same fields, written before the final commit. Append the entry at the end of the file, and edit only the entry your own branch added. Everything above it is history.
+
 - **Do NOT give it `merge=union`.** It is the obvious idea and it silently corrupts the file. Git's union merge combines *lines*, not records: when two branches each append an entry and those entries share trailing lines — `Status: DONE`, `Notes: none`, which is the common case — git aligns the identical lines and emits them **once**, so the first entry loses its tail. Reproduced:
 
   ```
   Task: left
-  Action: left action
-  Files: left.txt          <- Status and Notes silently gone
+  Action: left action      <- Status and Notes silently gone
   [2026-08-21T02:00:00Z]
   Task: right
   ...
@@ -79,16 +101,14 @@ This governs things you noticed in code you did not touch. Work you deliberately
   ```
 
   A visible conflict is strictly better than a quietly truncated record. Leave the file on the default merge.
-- **Resolving a divergence — check what changed before keeping anything.** Two branches *appending* is the common case and the resolution is mechanical: keep every entry from both sides, ordered by timestamp, dropping none; never take one side. But that rule is only correct for appends. If either side **modified or removed an existing entry**, that is a rewrite of history, which this file forbids — and git will often merge it **cleanly**, so you will not be warned. The invariant is simpler than the merge mechanics: **nothing that was already in the file may disappear.** Check deletions, not conflicts. After the merge commit exists:
+- **Resolving a divergence — check what changed before keeping anything.** When both branches only appended, keep every entry from both sides, ordered by timestamp, dropping none; never take one side. **Nothing that was already in the file may disappear**, and git can merge such a loss cleanly, so check deletions, not conflicts. After the merge commit exists:
 
   ```bash
   git diff --numstat $(git merge-base HEAD^1 HEAD^2) HEAD -- .kerby/memory.log
   ```
 
-  The second column is deletions and it must be `0`. Anything else means a pre-existing record was rewritten or dropped. (Do not reach for `MERGE_HEAD` — it is gone after a normal clean merge, and absent entirely for squash, rebase and cherry-pick, which is exactly when this check is needed. The merge commit's own two parents are always available.) On a nonzero count: restore the base version of the affected record, keep the genuine appends, and add any correction as a **new** entry referencing the old one. If you cannot tell which side rewrote it, stop and ask.
+  The second column is deletions and it must be `0`. (Do not reach for `MERGE_HEAD` — it is gone after a normal clean merge, and absent entirely for squash, rebase and cherry-pick, which is exactly when this check is needed. The merge commit's own two parents are always available.) On a nonzero count: restore the base version of the affected record, keep the genuine appends, and add any correction as a **new** entry referencing the old one. If you cannot tell which side rewrote it, stop and ask.
 - **A generic `*.log` ignore will swallow it.** Many stock `.gitignore` templates carry a bare `*.log`. Check with `git check-ignore -v .kerby/memory.log`; if it matches, add a `!.kerby/memory.log` negation (a file-pattern exclude can be negated — a directory exclude cannot).
-
-**Never edit past entries.** Append only. The log is a record of what happened, not a summary you keep tidy — an edited history cannot be trusted as evidence.
 
 ---
 
@@ -100,15 +120,15 @@ Maintain `.kerby/STATUS.md` (create if missing) with:
 - Blockers (what's stuck and why)
 - Notes for human review
 
-**Position, never provenance.** STATUS.md answers *where do things stand* — never *what happened*, *which version*, or *what a PR is doing*. Each of those has an authority already: versions in the project's manifests, commits and branches in git, history in the append-only `memory.log`, ticket state in the tracker (the precedence below). Restating one here puts a second copy a tier *below* its authority, and a second copy can only drift out of date. What belongs here is the judgment that exists nowhere else — which phase this is, what is queued, what is stuck.
+**Position, never provenance.** STATUS.md answers *where do things stand* — never *what happened*, *which version*, or *what a PR is doing*. Each of those has an authority already: versions in the project's manifests, commits and branches in git, history in the log, ticket state in the tracker (the precedence below). Restating one here puts a second copy a tier *below* its authority, and a second copy can only drift out of date. What belongs here is the judgment that exists nowhere else — which phase this is, what is queued, what is stuck.
 
-That rules out a version string, a commit or review SHA, a working-branch name, and a per-status count. **A count is the specific trap:** it can disagree with the list beside it, which a list cannot, so keep the list and drop the number. `scripts/check-status-provenance.sh` enforces part of this mechanically — it asserts the file states no version, no SHA, and no PR or issue number (`#54`, `PR 7552`). Since swe 2.13.0 the same guard runs at commit time through `hooks/status-provenance-check.sh`, against both the staged and the working-tree copy whenever either differs from HEAD — `[enforced-when-installed]`, block severity, not disablable. A PR number is tracker identity, and the tracker owns it: name the change in words here, and keep the number in the commit message and `memory.log`, where history lives. **Test the copy that lands: every line must still be true the moment it lands on the base branch.** If not, it does not go in. The copy that lands is what everyone after reads, so a line true only before it landed is wrong for all of them. Checkpoint commits along the way may carry interim position for the next session, as long as the copy that finally lands passes. The test is the rule; the examples only illustrate it, because no list, and no guard, can match every phrasing. `awaiting review`, `in review`, `PR open`, `merged`, `PR raised`, `not released`, `unreleased`, and a Next Up row for shipping this very change all fail it — the pull request page and the release record already say those things. So write the position as it will stand once it lands: the work's own ship step is not a row, and the work after it is. The Phase cell names the phase of the work — `Hardening — rate limits` — never the state of a pull request, even when the request that prompted the update is about the pull request. **A line that is already false on the base branch is fixed by the next work that lands there with other changes — never by landing state files alone (this file, `memory.log`), and never by proposing that unprompted.** State-only commits are fine on a branch whose other work lands with them, however it lands — a pull request or a local merge. An explicit request from the user to land a state-only fix overrides this — do it; what the rule forbids is proposing one unprompted. That next work rewrites the file whole from current sources (below), so a stale row does not survive it. **The branch name and the phase sentence are yours to hold, not the guard's.** A branch check was written three times and deleted: `docs/README` is both a valid branch name and a common file path, and no pattern separates them, so every version of it either missed real branches or fired on ordinary prose. The rule still forbids a branch here; the template simply has no field to put one in.
+That rules out a version string, a commit or review SHA, a working-branch name, and a per-status count. **A count is the specific trap:** it can disagree with the list beside it, which a list cannot, so keep the list and drop the number. `scripts/check-status-provenance.sh` enforces part of this mechanically — it asserts the file states no version, no SHA, and no PR or issue number (`#54`, `PR 7552`). Since swe 2.13.0 the same guard runs at commit time through `hooks/status-provenance-check.sh`, against both the staged and the working-tree copy whenever either differs from HEAD — `[enforced-when-installed]`, block severity, not disablable. A PR number is tracker identity, and the tracker owns it: name the change in words here, and keep the number in the commit message and the log entry, where history lives. **Test the copy that lands: every line must still be true the moment it lands on the base branch.** If not, it does not go in. The copy that lands is what everyone after reads, so a line true only before it landed is wrong for all of them. Checkpoint commits along the way may carry interim position for the next session, as long as the copy that finally lands passes. The test is the rule; the examples only illustrate it, because no list, and no guard, can match every phrasing. `awaiting review`, `in review`, `PR open`, `merged`, `PR raised`, `not released`, `unreleased`, and a Next Up row for shipping this very change all fail it — the pull request page and the release record already say those things. So write the position as it will stand once it lands: the work's own ship step is not a row, and the work after it is. The Phase cell names the phase of the work — `Hardening — rate limits` — never the state of a pull request, even when the request that prompted the update is about the pull request. **A line that is already false on the base branch is fixed by the next work that lands there with other changes — never by landing state files alone (this file, a log entry), and never by proposing that unprompted.** State-only commits are fine on a branch whose other work lands with them, however it lands — a pull request or a local merge. An explicit request from the user to land a state-only fix overrides this — do it; what the rule forbids is proposing one unprompted. That next work rewrites the file whole from current sources (below), so a stale row does not survive it. **The branch name and the phase sentence are yours to hold, not the guard's.** A branch check was written three times and deleted: `docs/README` is both a valid branch name and a common file path, and no pattern separates them, so every version of it either missed real branches or fired on ordinary prose. The rule still forbids a branch here; the template simply has no field to put one in.
 
 Only create `.kerby/BLOCKERS.md` when there is an actual blocker. Track using: project issue tracker > `.kerby/` files > commit messages.
 
 ### STATUS.md is shared too — but it does *not* take a union merge
 
-`.kerby/STATUS.md` is tracked and committed for the same reason as `memory.log`: current position should follow the repo, not one machine. It is written before the commit, same as every other state artifact.
+`.kerby/STATUS.md` is tracked and committed for the same reason as the log: current position should follow the repo, not one machine. It is written before the commit, same as every other state artifact.
 
 **Do not give it `merge=union` either** — it is a table rewritten whole, so union would keep both sides of every row and produce duplicated headers with contradictory counts.
 
@@ -124,7 +144,7 @@ Maintain `.kerby/knowledge/` for curated project knowledge — architecture deci
 
 | Artifact | Records | Shape |
 |---|---|---|
-| `memory.log` | **what happened** — chronological trail | append-only, never edited; on conflict keep both sides |
+| the log | **what happened** — one entry per change | never edited after it lands (§ Session Logging) |
 | `STATUS.md` | **where things stand** — current position | rewritten whole; regenerate after any merge that touched it |
 | `knowledge/` | **what was concluded** — decisions, conventions, lessons | edited and organized like a wiki |
 
@@ -150,7 +170,7 @@ When a project uses an external tracker (Linear, Jira, Asana, GitHub Issues, etc
 2. **Update ticket status as you work** — Move tickets to "In Progress" when you start, "Done" when complete, "Blocked" when stuck.
 3. **Create new tickets for work you deferred out of your own change** — the deferrals named in your plan's `deferring:` line, when `references/guardrails.md` § Where a finding goes selects the tracker as the sink. That section decides; this one only says how to write the ticket.
 
-   **Not for a bug you merely noticed in adjacent code you did not touch.** That stays a neutral observation in `.kerby/memory.log` and the developer decides — tracker access does not change it, because filing a ticket is deciding the work should happen. Noticing is not deciding. The sink table in `guardrails.md` is the authority when this rule and it appear to disagree.
+   **Not for a bug you merely noticed in adjacent code you did not touch.** That stays a neutral observation in the log entry and the developer decides — tracker access does not change it, because filing a ticket is deciding the work should happen. Noticing is not deciding. The sink table in `guardrails.md` is the authority when this rule and it appear to disagree.
 4. **Link commits to tickets** — Use the `[#issue-id]` pattern in commit messages.
 5. **Keep the board in sync** — The board should reflect reality. If a task took longer than expected or was split into smaller pieces, update accordingly.
 

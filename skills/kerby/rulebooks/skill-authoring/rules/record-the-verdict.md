@@ -10,18 +10,20 @@ a session boundary.
 
 ## Which identifier — pick the one the home allows
 
-The evaluated tree is usually uncommitted when the pass runs, so name an
-identifier that exists at record time. Prefer a home that records the commit
-SHA after the fact:
+Name an identifier that exists at record time and still names the same text
+after a squash merge. A commit SHA does neither for a file that is part of the
+commit; the **tree hash** of the evaluated folder does both:
+`git rev-parse HEAD:<folder>`, or `git write-tree --prefix=<folder>/` for text
+that is staged but not committed yet.
 
 | Durable home | Identifier that works there |
 |---|---|
 | PR body (preferred) | the branch HEAD commit SHA, recorded after the evaluated change is committed and pushed |
-| `.kerby/memory.log` | the committed SHA, once it exists |
-| Commit message | it cannot hold its own SHA — carry the verdict here and the SHA in the PR body/`memory.log`, or, if the commit message must stand alone, a `git rev-parse HEAD:` tree hash of the evaluated instruction files |
+| The log entry (`.kerby/memory/`, or an old `.kerby/memory.log`) | the tree hash of the evaluated folder |
+| Commit message | the tree hash of the evaluated folder — a commit cannot hold its own SHA |
 
-For a multi-file skill change, identify the *set* that was evaluated (the
-commit that lands it), not one file in isolation.
+For a multi-file skill change, identify the *set* that was evaluated (the tree
+hash of the folder that holds all of it), not one file in isolation.
 
 One line. Shape:
 

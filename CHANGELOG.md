@@ -3,6 +3,21 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.16.0] — 2026-12-25
+
+**swe 2.27.0 — one log entry per change, one file per entry.** Every branch appended to the end of `.kerby/memory.log`, so every branch fought over the same last line: in a team repository with two remotes, the file was in conflict in 31 of 38 conflicted merges. It was noisy too. This repository had 131 entries for 30 commits on `main`, about half of them review rounds, and session start spent about 1,065 tokens to show two of them. A log nobody can merge and nobody can scan is not evidence. It is a queue.
+
+- **The new format** (`references/communication.md` § Session Logging, the only place that defines it) — `.kerby/memory/<YYYY-MM>/<YYYY-MM-DDTHHMMZ>-<slug>.md`. One entry per change, written before the final commit, updated while the branch is open, never edited after it lands. The fields are `Task`, `Action`, `Evidence`, `Status` (`IN PROGRESS`, `DONE`, `BLOCKED`), `Notes` and an optional `Observations`. `Files` and `Commit` are gone because git knows both. Two branches now add two files, and git has nothing to argue about.
+- **The task loop has no log step** — implement → check → commit → repeat, in `BOOTSTRAP.md`, the workflows and the diagram. The clean-tree gates stay.
+- **State is written before the commit everywhere** — the shutdown path in `context-management.md` and the session-end list in `implementation-planning.md` still wrote after it.
+- **Session start lists ten changes** (`resources/hooks/session-start-context.sh`) — newest first by name, with the status when it is not `DONE`, then the newest entry up to 1,600 characters. Names with another shape and symbolic links are skipped, and all of it stays behind `DATA>`.
+- **New command `kerby swe migrate-log`** — moves an old log into the folder. The first run only reports. It stops when a fetched branch has entries that `HEAD` lacks, and it deletes the log only after the new files are proven equal to it byte for byte. It does not commit. New `scripts/migrate-log.sh`, with its test.
+- **`base` 1.3.1, `skill-authoring` 1.2.1** — `.kerby/memory/**` is named as untrusted input, and an evaluator verdict in the log or a commit message is tied to a tree hash, because a squash merge leaves branch commit SHAs pointing at nothing.
+
+**If your project still has a `memory.log`:** nothing moves until you say so. The file stays in use and append-only, with the same new rules: one entry per change, the new fields, written before the final commit. Session start prints it as before.
+
+**Before a team migrates:** update kerby on every machine first. An older kerby does not know the folder and keeps appending to the old log. An old branch that does so after the migration gets a visible conflict; keep the deletion and move its entry into a file of its own.
+
 ## [10.15.0] — 2026-12-09
 
 **swe 2.26.0 — a stale knowledge index is refused at commit time.** `KNOWLEDGE.md` kept showing as modified at the start of a session, before any work. The SessionStart service rebuilds its AUTO-INDEX block and writes the file when the result differs, so an edit there meant a stale index had already been committed: an entry added or renamed without a reindex, or a line added by hand that was not in sorted order or not in the generated form. The fix catches it at the commit that causes it. Moving the reindex to post-commit was rejected because it leaves the same unstaged edit, and auto-staging was rejected because it changes a commit without the author seeing it.
