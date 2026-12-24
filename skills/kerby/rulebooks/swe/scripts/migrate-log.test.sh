@@ -105,6 +105,10 @@ printf '*.log\n' > .gitignore; commit 2026-01-01T00:00:00Z init
 run
 echo "$OUT" | grep -q '2026-05-05T0505Z-undated' && pass "no Git answer → the date of the record before" || fail "fallback date: $OUT"
 echo "$OUT" | grep -q 'not tracked by git' && pass "an ignored log warns that the files become visible to git" || fail "no warning for an ignored log: $OUT"
+echo "$OUT" | grep -q 'add .kerby/memory/ to .git/info/exclude' && pass "the warning names a place that keeps the tree clean" || fail "warning names no exclude file: $OUT"
+cp .git/info/exclude "$TMP/exclude"; echo '.kerby/memory/' >> .git/info/exclude; run
+[[ $RC -eq 0 ]] && ! echo "$OUT" | grep -q 'not tracked by git' && pass "following the warning lets the next run pass without it" || fail "advice does not work: rc=$RC $OUT"
+cp "$TMP/exclude" .git/info/exclude
 printf '*.log\n.kerby/memory/2025-*/\n' > .gitignore; commit 2026-01-02T00:00:00Z some; rec 2025-01-01T00:00:00Z "Hidden month" >> .kerby/memory.log
 run; echo "$OUT" | grep -q 'not tracked by git' && pass "the warning stays when git ignores only some of the new files" || fail "partly ignored folder: no warning: $OUT"
 printf '*.log\n.kerby/memory/\n' > .gitignore; commit 2026-01-03T00:00:00Z all; run

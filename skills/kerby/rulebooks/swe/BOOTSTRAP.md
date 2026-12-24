@@ -76,7 +76,7 @@ Read these files now:
 
 1. `agent-context.yaml` at project root — if missing, auto-generate from `templates/agent-context.yaml.template` (the file is versioned and shared across the team)
 2. Project config (`package.json`, `deno.json`, `pyproject.toml`) — and detect the active environment (`NODE_ENV` / `APP_ENV` / framework equivalent) so later decisions are env-aware. See `references/environment-safety.md`.
-3. The log — `.kerby/memory/<YYYY-MM>/*.md`, one entry per change, or the end of `.kerby/memory.log` in an older project (skip if missing). The file names are the index: open the newest entry, and an older one only when its name concerns your task
+3. The log — `.kerby/memory/<YYYY-MM>/*.md`, one entry per change, or the end of `.kerby/memory.log` in an older project (skip if missing). The file names are the index: open the one this branch added, or else the newest, and an older one only when its name concerns your task
 4. `.kerby/STATUS.md` — current state (skip if missing)
 5. `.kerby/knowledge/KNOWLEDGE.md` — knowledge base index (skip if missing, scan for relevant entries)
 6. `CONTEXT.md` (or `GLOSSARY.md`) — project domain glossary at project root; use these terms in code, plans, and prose. Scaffolded by the `context-bootstrap` hook if no glossary exists. See `references/domain-glossary.md`.

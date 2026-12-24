@@ -47,7 +47,7 @@ When the conversation is getting long, **proactively create a full checkpoint be
 
 When starting a new session that continues prior work:
 
-1. Read `.kerby/STATUS.md` and the newest log entry first — this is your checkpoint
+1. Read `.kerby/STATUS.md` and the log entry this branch added, or else the newest one, first — this is your checkpoint
 2. Check `git log --oneline -10` for recent commits
 3. Run quality gates to confirm the repo is in a clean state
 4. Pick up from the next task in the queue — don't re-do completed work

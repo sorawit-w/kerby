@@ -8,27 +8,23 @@ only checkable later if the pass was written down *with the text-state it
 covered*. An unrecorded pass is a remembered pass, and memory does not survive
 a session boundary.
 
-## Which identifier — pick the one the home allows
+## Which identifier — the tree hash
 
-Name an identifier that exists at record time and still names the same text
-after a squash merge. A commit SHA does neither for a file that is part of the
-commit; the **tree hash** of the evaluated folder does both:
-`git rev-parse HEAD:<folder>`, or `git write-tree --prefix=<folder>/` for text
-that is staged but not committed yet.
+Name the **tree hash** of the evaluated folder: `git rev-parse HEAD:<folder>`,
+or `git write-tree --prefix=<folder>/` for text that is staged but not
+committed yet. It exists at record time and still names the same text after a
+squash merge. A commit SHA does neither. If that folder also holds `.kerby/` (a
+skill at the repository root), committing the log entry would change its hash:
+name the hash of `SKILL.md` and of each evaluated subfolder instead.
 
-| Durable home | Identifier that works there |
-|---|---|
-| PR body (preferred) | the branch HEAD commit SHA, recorded after the evaluated change is committed and pushed |
-| The log entry (`.kerby/memory/`, or an old `.kerby/memory.log`) | the tree hash of the evaluated folder |
-| Commit message | the tree hash of the evaluated folder — a commit cannot hold its own SHA |
-
-For a multi-file skill change, identify the *set* that was evaluated (the tree
-hash of the folder that holds all of it), not one file in isolation.
+The same identifier goes in every durable home: the PR body (preferred), the
+log entry, the commit message. For a multi-file skill change, it covers the
+*set* that was evaluated, not one file in isolation.
 
 One line. Shape:
 
 ```
-skill-evaluator: clean (34/34) at 3f2c1ab — 2026-07-05
+skill-evaluator: clean (34/34) at tree 3f2c1ab — 2026-07-05
 ```
 
 Name the actual verdict — `clean`, or the finding count if not clean — and the

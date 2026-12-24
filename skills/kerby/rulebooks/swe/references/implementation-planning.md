@@ -391,7 +391,7 @@ At session end:
 
 At session resume:
 1. Read `STATUS.md`
-2. Read the newest log entry
+2. Read the log entry this branch added, or else the newest one
 3. Find next READY task
 4. Verify build
 5. Continue

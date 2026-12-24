@@ -12,9 +12,9 @@ All notable changes to `kerby` are documented here. Format follows
 - **State is written before the commit everywhere** — the shutdown path in `context-management.md` and the session-end list in `implementation-planning.md` still wrote after it.
 - **Session start lists ten changes** (`resources/hooks/session-start-context.sh`) — newest first by name, with the status when it is not `DONE`, then the newest entry up to 1,600 characters. Names with another shape and symbolic links are skipped, and all of it stays behind `DATA>`.
 - **New command `kerby swe migrate-log`** — moves an old log into the folder. The first run only reports. It stops when a fetched branch has entries that `HEAD` lacks, and it deletes the log only after the new files are proven equal to it byte for byte. It does not commit. New `scripts/migrate-log.sh`, with its test.
-- **`base` 1.3.1, `skill-authoring` 1.2.1** — `.kerby/memory/**` is named as untrusted input, and an evaluator verdict in the log or a commit message is tied to a tree hash, because a squash merge leaves branch commit SHAs pointing at nothing.
+- **`base` 1.3.1, `skill-authoring` 1.2.1** — `.kerby/memory/**` is named as untrusted input, and an evaluator verdict is tied to a tree hash in every place it is recorded, because a squash merge leaves branch commit SHAs pointing at nothing.
 
-**If your project still has a `memory.log`:** nothing moves until you say so. The file stays in use and append-only, with the same new rules: one entry per change, the new fields, written before the final commit. Session start prints it as before.
+**If your project still has a `memory.log`:** nothing moves until you say so. The file stays in use, with the same new rules: one entry per change, the new fields, written before the final commit. A branch may edit its own entry; everything above it stays as it is. Session start prints it as before.
 
 **Before a team migrates:** update kerby on every machine first. An older kerby does not know the folder and keeps appending to the old log. An old branch that does so after the migration gets a visible conflict in all but the shortest logs; keep the deletion and move its entry into a file of its own.
 

@@ -201,7 +201,7 @@ echo "Branches checked: $(wc -l < "$TMP/branches" | tr -d ' ')"
 sed -n '1,40s/^/  /p' "$TMP/branches"
 [[ $(wc -l < "$TMP/branches") -gt 40 ]] && echo "  ... and more; 'git branch -a' lists them all"
 echo "Only fetched branches can be checked. Remotes to fetch first: $(git remote | tr '\n' ' ')"
-[[ -z "$TRACKED" && "$IGNORED" -lt "$COUNT" ]] && echo "WARNING: $LOG is not tracked by git, but git will see the new files. Once committed, everyone who can read this repository can read them. To keep them on this machine, ignore $DIR/ first."
+[[ -z "$TRACKED" && "$IGNORED" -lt "$COUNT" ]] && echo "WARNING: $LOG is not tracked by git, but git will see the new files. Once committed, everyone who can read this repository can read them. To keep them on this machine, first add $DIR/ to $(git rev-parse --git-path info/exclude); a change to .gitignore would leave the working tree not clean."
 if [[ -z "$APPLY" ]]; then
   echo "Nothing was changed. Run again with --apply to migrate."
   exit 0

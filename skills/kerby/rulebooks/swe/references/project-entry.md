@@ -282,7 +282,7 @@ State=[new|existing], Stack=[runtime, framework, tools], Build=[pass|fail], Next
 ### Existing Project: Resume
 
 1. Read `agent-context.yaml`
-2. Read the newest log entry
+2. Read the log entry this branch added, or else the newest one
 3. Check build/lint/test status
 4. Route to appropriate workflow
 

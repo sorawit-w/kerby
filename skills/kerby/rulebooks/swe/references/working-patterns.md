@@ -187,11 +187,10 @@ Don't loop forever. Stop and escalate when:
 
 ### Progress Tracking
 
-Split the record by what each file is for (`references/communication.md` § Status Tracking). After each successful iteration:
+Split the record by what each file is for (`references/communication.md` § Status Tracking):
 
-1. Add what the iteration did to the change's log entry — *what happened* is the log's job, and one entry covers every iteration that lands together (§ Session Logging)
-2. Update `.kerby/STATUS.md` so its `Next Up` names what comes next, and drop the item you just finished from it — *where things stand* is the only thing this file carries
-3. Commit both alongside the code change
+1. **After each successful iteration** — update `.kerby/STATUS.md` so its `Next Up` names what comes next, and drop the item you just finished from it. *Where things stand* is the only thing this file carries. Commit it with the code change
+2. **At a checkpoint, a blocker or the finish, not per iteration** — write *what happened* into the change's one log entry (§ Session Logging)
 
 This lets the next iteration (or the next session) pick up exactly where you left off.
 

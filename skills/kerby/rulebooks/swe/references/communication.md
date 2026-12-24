@@ -42,8 +42,8 @@ Include the issue/ticket ID when the task is tracked in an external system (Line
 |---|---|
 | **When** | Create the entry at the first checkpoint or blocker, or else at the finish, **before the final commit**, so it lands with the work it describes. Update it while the branch is open. The task loop has no log step. |
 | **Path** | `.kerby/memory/<YYYY-MM>/<YYYY-MM-DDTHHMMZ>-<slug>.md`. The time is UTC from the real clock (`date -u +%Y-%m-%dT%H%MZ`), never a guess. The slug is lower-case letters, digits and single hyphens. The name never changes after creation: session start sorts by it and skips a name with another shape. |
-| **After it lands** | Never edit, rename or delete it. A correction is a new entry that names the old one. |
-| **Two agents on one branch** | Each writes its own file. |
+| **After it lands** | Never edit, rename or delete it. A correction is a new entry that names the old one. This holds when the developer asks for the edit, and for any change to a frozen `memory.log`: write the correction entry, say why, and change the old text only if they confirm after that. |
+| **Several agents on one branch** | Working at the same time: each writes its own file. Taking over later: update the existing entry. Sub-agents write none; the coordinator writes it. |
 
 ```
 [YYYY-MM-DDTHH:MM:SSZ]
@@ -72,7 +72,7 @@ Never start the folder in a project that has only `memory.log`; moving is the de
 
 ### The log is shared project history — commit it
 
-It is tracked and committed, not machine-local. It is how a project's history follows the repo across machines and teammates instead of living in one checkout.
+It is tracked and committed, not machine-local. It is how a project's history follows the repo across machines and teammates instead of living in one checkout. If git ignores the log on purpose, write the entry, leave it uncommitted, never use `git add -f`, and say so.
 
 **No merged entry may change or disappear.** Git often merges such an edit cleanly, so nothing warns you. Before the final commit lands, compare with the base branch:
 
