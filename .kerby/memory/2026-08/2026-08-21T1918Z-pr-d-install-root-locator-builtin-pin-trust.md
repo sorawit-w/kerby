@@ -1,0 +1,6 @@
+Task: PR D — install-root locator + builtin-pin trust contradiction
+Action: Replaced the bare recursive glob `**/skills/kerby/SKILL.md` with harness-supplied skill dir -> KERBY_DIR -> anchored globs (.claude/skills/kerby/, ~/.claude/skills/kerby/) -> ask. Removed install § 1's restatement so § Locating is the single authority. Resolved the trust contradiction: for a builtin claim the `id` is the whole test and `path_or_url` is never read, so a stale path is repaired (`pin repaired:`) rather than HELD; HELD is reserved for an id the install does not ship. Extended load step 2 from version-reconcile to pin-reconcile.
+Files: skills/kerby/SKILL.md, CHANGELOG.md, README.md, 3 plugin manifests
+Status: DONE
+Notes: Also fixed a stale verdict quote in README's "what it looks like when kerby says no" block — it still showed protect-env's pre-9.17.0 message. That belongs to PR A but the branches are stacked, so it landed here; cherry-pick the hunk back if PR A ever merges standalone. Zoning checked: the new locator text names no builtin rulebook.
+Observations: install § 1 was the only other site restating the locator order — exactly the cross-file drift class skills/kerby/CLAUDE.md warns about, now collapsed to one authority.
