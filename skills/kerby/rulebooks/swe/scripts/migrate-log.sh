@@ -121,7 +121,7 @@ entries() { # $1 = mode; the log on stdin
 
 # --- what must be true before anything is touched -----------------------------------
 git rev-parse --verify -q HEAD >/dev/null 2>&1 || stop "this is not a git repository with a commit."
-[[ -L "$LOG" ]] && stop "$LOG is a symbolic link."
+[[ -L .kerby || -L "$LOG" ]] && stop "$LOG is a symbolic link, or .kerby is."
 [[ -f "$LOG" ]] || stop "No $LOG here. Run this from the directory that holds .kerby/."
 dirty=$(git status --porcelain --untracked-files=normal) || stop "git status failed."
 [[ -z "$dirty" ]] || stop "the working tree is not clean. Commit or remove these first:
@@ -131,9 +131,6 @@ marker=$(grep -nE '^(<<<<<<<|>>>>>>>)( |$)' "$LOG" | sed -n '1s/:.*//p')
 [[ -L "$DIR" ]] && stop "$DIR is a symbolic link."
 
 TRACKED=""; git ls-files --error-unmatch "$LOG" >/dev/null 2>&1 && TRACKED=1
-IGNORED=""; git check-ignore -q "$DIR/2000-01/2000-01-01T0000Z-x.md" && IGNORED=1
-[[ -n "$TRACKED" && -n "$IGNORED" ]] && stop "git tracks $LOG but would ignore the new files. Change this rule first:
-$(git check-ignore -v "$DIR/2000-01/2000-01-01T0000Z-x.md")"
 
 entries plan < "$LOG" > "$TMP/plan"
 [[ -s "$TMP/plan" ]] || stop "$LOG has no entries."
@@ -170,6 +167,12 @@ while IFS=$'\t' read -r line at len path src; do
   [[ -e "$path" || -L "$path" ]] && stop "$path already exists."
 done < "$TMP/files"
 
+# An ignore rule can name one month or one file, so ask about every planned path. A
+# tracked log whose replacement git ignores would vanish from the next commit.
+IGNORED=$(cut -f4 "$TMP/files" | git check-ignore --stdin | wc -l | tr -d ' ')
+[[ -n "$TRACKED" && "$IGNORED" -gt 0 ]] && stop "git tracks $LOG but would ignore $IGNORED of the new files. Change the rule first:
+$(cut -f4 "$TMP/files" | git check-ignore -v --stdin | sed -n '1,3p')"
+
 # --- entries that live only on another branch ---------------------------------------
 # Records are compared, not commits: a squash merge leaves the branch's commits behind
 # but brings its entries over, and that branch is not a reason to stop.
@@ -198,7 +201,7 @@ echo "Branches checked: $(wc -l < "$TMP/branches" | tr -d ' ')"
 sed -n '1,40s/^/  /p' "$TMP/branches"
 [[ $(wc -l < "$TMP/branches") -gt 40 ]] && echo "  ... and more; 'git branch -a' lists them all"
 echo "Only fetched branches can be checked. Remotes to fetch first: $(git remote | tr '\n' ' ')"
-[[ -z "$TRACKED" && -z "$IGNORED" ]] && echo "WARNING: $LOG is not tracked by git, but git will see the new files. Once committed, everyone who can read this repository can read them. To keep them on this machine, ignore $DIR/ first."
+[[ -z "$TRACKED" && "$IGNORED" -lt "$COUNT" ]] && echo "WARNING: $LOG is not tracked by git, but git will see the new files. Once committed, everyone who can read this repository can read them. To keep them on this machine, ignore $DIR/ first."
 if [[ -z "$APPLY" ]]; then
   echo "Nothing was changed. Run again with --apply to migrate."
   exit 0
@@ -222,7 +225,7 @@ echo "Created $COUNT files. Joined in the old order they equal the old log byte 
 
 # --- the setting that names the log -------------------------------------------------
 CTX=agent-context.yaml
-if [[ -f "$CTX" ]] && awk '
+if [[ -f "$CTX" && ! -L "$CTX" ]] && awk '
     /^[ \t]*memoryPolicy:[ \t]*(#.*)?\r?$/ { match($0, /^[ \t]*/); depth = RLENGTH; inside = 1; print; next }
     inside && /[^ \t\r]/ && !/^[ \t]*#/ { match($0, /^[ \t]*/); if (RLENGTH <= depth) inside = 0 }
     inside && /^[ \t]*maxEntries:/ { next }

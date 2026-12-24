@@ -105,6 +105,10 @@ printf '*.log\n' > .gitignore; commit 2026-01-01T00:00:00Z init
 run
 echo "$OUT" | grep -q '2026-05-05T0505Z-undated' && pass "no Git answer → the date of the record before" || fail "fallback date: $OUT"
 echo "$OUT" | grep -q 'not tracked by git' && pass "an ignored log warns that the files become visible to git" || fail "no warning for an ignored log: $OUT"
+printf '*.log\n.kerby/memory/2025-*/\n' > .gitignore; commit 2026-01-02T00:00:00Z some; rec 2025-01-01T00:00:00Z "Hidden month" >> .kerby/memory.log
+run; echo "$OUT" | grep -q 'not tracked by git' && pass "the warning stays when git ignores only some of the new files" || fail "partly ignored folder: no warning: $OUT"
+printf '*.log\n.kerby/memory/\n' > .gitignore; commit 2026-01-03T00:00:00Z all; run
+echo "$OUT" | grep -q 'not tracked by git' && fail "warned although git ignores every new file" || pass "no warning when git ignores every new file"
 run --apply; [[ $RC -eq 0 && -f .kerby/memory/2026-05/2026-05-05T0505Z-undated.md ]] && pass "an ignored log migrates" || fail "ignored log: rc=$RC $OUT"
 repo; printf '*.log\n' > .gitignore; commit 2026-01-01T00:00:00Z init
 { printf 'Task: Undated first\n\n'; rec 2026-05-05T05:05:00Z "Dated"; } > .kerby/memory.log
@@ -118,7 +122,9 @@ base; mkdir -p .kerby/memory/2026-08; echo mine > .kerby/memory/2026-08/2026-08-
 base; mkdir -p "$TMP/away$N"; ln -s "$TMP/away$N" .kerby/memory; commit 2026-08-02T00:00:00Z l; stops "a linked memory folder" 'symbolic link'
 base; mkdir -p "$TMP/away$N" .kerby/memory; ln -s "$TMP/away$N" .kerby/memory/2026-08; commit 2026-08-02T00:00:00Z l; stops "a linked month folder" 'symbolic link'
 base; mv .kerby/memory.log real.txt; ln -s ../real.txt .kerby/memory.log; commit 2026-08-02T00:00:00Z l; stops "a linked log" 'symbolic link'
+base; mv .kerby real; ln -s real .kerby; commit 2026-08-02T00:00:00Z l; stops "a linked .kerby" 'symbolic link'
 base; printf '.kerby/*\n!.kerby/memory.log\n' > .gitignore; commit 2026-08-02T00:00:00Z i; stops "a tracked log whose new files git would ignore" 'ignore'
+base; rec 2027-01-05T00:00:00Z "Next year" >> .kerby/memory.log; printf '.kerby/memory/2026-*/\n' > .gitignore; commit 2026-08-02T00:00:00Z i; stops "a tracked log of which git would ignore only some new files" '2026-08-01T1000Z-first-change.md'
 repo; echo x > a; rm -rf .kerby; commit 2026-08-02T00:00:00Z i; mkdir .kerby; stops "no log" 'No .kerby/memory.log'
 base; run --aply; [[ $RC -eq 2 && -f .kerby/memory.log ]] && pass "an unknown option is refused" || fail "unknown option: rc=$RC"
 
