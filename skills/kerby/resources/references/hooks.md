@@ -51,7 +51,7 @@ hook is registered and enabled) does too.
 Runs at the start of every session — and again after every compaction, since Claude Code fires SessionStart with `source: "compact"`. Injects:
 - Reminder of the 9-step workflow
 - Contents of `.kerby/STATUS.md` (if it exists) — so the agent knows where the previous session left off
-- Last entries from `.kerby/memory.log` (if it exists) — recent decisions and context
+- The log. With one file per change under `.kerby/memory/<YYYY-MM>/`: the ten newest entries as `<file name> | <Task>`, newest first by name, with the status when it is not `DONE`; then the newest entry, up to 1,600 characters. Names that do not match `<YYYY-MM-DDTHHMMZ>-<slug>.md` and symbolic links are skipped. With no such entry, the end of `.kerby/memory.log` if that file exists
 - **After a compaction only:** every pinned builtin's eager prose (root body, `floor = true`, `token_cost = "low"` — the set `load` step 4 reads), re-read from this script's own install root. The rules come back without the agent asking; `reload` stays the manual path. Builtins only — only ids the lock itself marks `builtin`, only slug-shaped ids, every path under the install root, a body path that leaves its folder refused — and an external rulebook gets a one-line `reload` nudge, never its text. Rule text prints un-prefixed (install-trusted); the state blocks keep their `DATA>` prefix. About 62 KB for the three bundled builtins, the cost of a `reload`.
 
 This replaces the need for the agent to "remember" to read project state — or to reload the rules after a compaction — it's surfaced automatically.
@@ -255,7 +255,7 @@ Same opt-out as the other knowledge hooks — `agent-context.yaml: knowledge.ena
 **Nothing verifies that a checkpoint happened.** kerby registers exactly two events —
 `PreToolUse` and `SessionStart` (see the `install` derivation) — and no manifest declares
 any other. Earlier revisions of this file described a `SessionEnd` prompt hook that
-"verifies all code is committed" and that `.kerby/STATUS.md` or `.kerby/memory.log` was
+"verifies all code is committed" and that `.kerby/STATUS.md` or the log was
 updated; no such hook was ever shipped, so the claim is removed rather than softened.
 
 Committing before the session ends and updating the checkpoint files

@@ -122,7 +122,7 @@ If you can show the rule is wrong **at this one site** — not merely inconvenie
    // biome-ignore lint/rule-name: <why the rule is wrong here>
    const someCode = ...;
    ```
-2. Document the exception in `.kerby/memory.log` and name it in your report's `gate-edits:` line (`references/validation.md` § Gate Edits)
+2. Document the exception in the log entry and name it in your report's `gate-edits:` line (`references/validation.md` § Gate Edits)
 
 If the rule is wrong for many files, do **not** edit the linter config yourself — changing lint rules needs the team's agreement (`references/guardrails.md` § What NOT to Do). Propose the config change to the developer and mark the task BLOCKED until they decide.
 
@@ -217,17 +217,13 @@ Add to `.kerby/STATUS.md` under the Blockers section:
 - [blocker-id]: [description] (severity: [level])
 ```
 
-### Log in memory.log
+### Write the Log Entry
 
-Use the canonical format from `communication.md`:
+`references/communication.md` § Session Logging has the path and the fields. For a blocker, create the entry now if this change has none yet:
 
 ```
-[YYYY-MM-DDTHH:MM:SSZ]
-Task: [task-id or description]
-Action: Exhausted retry budget for [error type]
-Files: [affected files]
 Status: BLOCKED
-Notes: Blocker=[blocker-id], Attempts=[N], Next=[awaiting human review / needs external action]
+Notes: Blocker=[blocker-id], Attempts=[N], Tried=[what failed and why], Next=[awaiting human review / needs external action]
 ```
 
 ### Move On
@@ -258,7 +254,7 @@ Before stopping work, ensure the main branch is in a buildable state.
    ```bash
    bun run build && bun run lint && bun run test
    ```
-5. Document the failed attempt in `.kerby/memory.log`
+5. Document the failed attempt in the log entry
 
 ### If Task is Partially Complete
 
@@ -269,7 +265,7 @@ Before stopping work, ensure the main branch is in a buildable state.
    git push -u origin wip/[task-id]-incomplete
    ```
 3. Leave `main` clean and building
-4. Document next steps in `.kerby/memory.log`
+4. Document next steps in the log entry
 
 ---
 

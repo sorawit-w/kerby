@@ -1,0 +1,9 @@
+[2026-08-21T00:00:00Z]
+Task: codex-mark round 5 clean (P0=0 P1=0 P2=4 P3=1); P2/P3 folded in rather than logged
+Action: Round 5 confirmed all eight properties of the lock-free design. Property 3 is the one that mattered: with a concurrent codex-run writing at every step, no interleaving produces a marker that should not exist — acceptance requires the exact bytes the completion record hashed. Marked PASS at eca9953, rounds=5. Then, because a 6th round was being run anyway for the flaky test, folded in the rest instead of logging them: DELETED the temp-file assertion (it counted every tmp* in the SHARED temp dir, so an unrelated process failed it once during the review itself, and its `AFTER <= BEFORE` shape meant an unrelated deletion would hide a real leak — a flaky weak pin guarding a one-line EXIT trap is worth less than no pin); strengthened the read-once pin to assert HEADCALLS -eq 1 literally rather than inferring it from the verdict; corrected the signal comment, which claimed the worst outcome was a leftover temp file when a signal can also land after the round write, either .prev move, or the marker itself; added the .complete sidecar to the README state-file inventory; removed a duplicated .prev sentence I had introduced.
+Files: codex-review/scripts/codex-mark.{sh,test.sh}, codex-review/README.md, CHANGELOG.md
+Commit: (pending)
+Status: DONE
+Notes: Suites 29 (codex-mark) + 50 (codex-run) = 79. Marker from round 5 is now STALE — these edits changed the tree, so round 6 is required before the PR.
+Observations: The deleted test is the cleanest example this branch produced of the repo's own thesis inverted. kerby's rule is that a check reporting a clean run it did not earn is the worst artifact; this one could do both halves — fail when nothing was wrong, and pass while concealing a leak. Deleting beat repairing because the thing it guarded is a single `trap 'rm -f "$snap"' EXIT`.
+

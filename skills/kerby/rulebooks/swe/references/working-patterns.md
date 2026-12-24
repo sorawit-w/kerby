@@ -187,11 +187,10 @@ Don't loop forever. Stop and escalate when:
 
 ### Progress Tracking
 
-Split the record by what each file is for (`references/communication.md` § Status Tracking). After each successful iteration:
+Split the record by what each file is for (`references/communication.md` § Status Tracking):
 
-1. Record the completed task in `.kerby/memory.log` — *what happened* is the log's job, and it is append-only, so a finished iteration is never overwritten
-2. Update `.kerby/STATUS.md` so its `Next Up` names what comes next, and drop the item you just finished from it — *where things stand* is the only thing this file carries
-3. Commit both alongside the code change
+1. **After each successful iteration** — update `.kerby/STATUS.md` so its `Next Up` names what comes next, and drop the item you just finished from it. *Where things stand* is the only thing this file carries. Commit it with the code change
+2. **At a checkpoint, a blocker or the finish, not per iteration** — write *what happened* into the change's one log entry (§ Session Logging)
 
 This lets the next iteration (or the next session) pick up exactly where you left off.
 
@@ -375,7 +374,7 @@ Checkpoints are your safety net. They let you (and the developer) recover from m
 |-------|--------------|-----|------|
 | **Agent-level** | File snapshots within the session | Automatic (e.g., Claude Code creates these before each edit) | Every edit — no action needed |
 | **Git-level** | Committed code on a branch | `git commit` + `git push` | After every logical milestone |
-| **Session-level** | Progress state, decisions, next steps | Update `.kerby/STATUS.md` + `.kerby/memory.log` | After significant progress or before context fills |
+| **Session-level** | Progress state, decisions, next steps | Update `.kerby/STATUS.md` + the log entry | After significant progress or before context fills |
 
 All three layers work together. Agent-level checkpoints protect against mid-task mistakes (undo/rewind). Git-level checkpoints protect against session crashes and make work reviewable. Session-level checkpoints enable handoff between sessions — the next agent (or the same agent in a new session) picks up exactly where you left off.
 
@@ -396,7 +395,7 @@ Don't accumulate a session's worth of changes in a single commit at the end. **C
 When you've made significant progress or the conversation is getting long, create a session-level checkpoint:
 
 1. **Update `.kerby/STATUS.md`** — current position and what's next, nothing else. What's done and the decisions behind it belong to the log and the knowledge base, not here (`references/communication.md` § Status Tracking)
-2. **Update `.kerby/memory.log`** — detailed session summary with what was completed, rationale and open questions
+2. **Create or update the log entry** — what was completed, rationale and open questions (`references/communication.md` § Session Logging)
 3. **Commit and push** all current work, *including the two files above* — they are tracked, so a checkpoint that commits first leaves its own state behind
 4. **Compact or hand off** — trigger conversation compaction if available, or tell the developer a fresh session can resume from this checkpoint
 

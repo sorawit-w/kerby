@@ -35,9 +35,9 @@ Sources: first three bullets distilled from `drona23/claude-token-efficient` (20
 When the conversation is getting long, **proactively create a full checkpoint before it's too late**. A session checkpoint captures everything the next session needs to resume seamlessly:
 
 1. **Update `.kerby/STATUS.md`** — Record current position and what's next. Nothing else: what was accomplished and the decisions behind it go to the log in step 2, never here (`references/communication.md` § Status Tracking)
-2. **Update `.kerby/memory.log`** — Write a detailed session summary covering: what was accomplished, key decisions and their rationale, open questions, and exact next steps
+2. **Create or update the log entry** (`references/communication.md` § Session Logging) — `Status: IN PROGRESS` while the change is not finished, and in `Notes:` what was accomplished, key decisions and their rationale, open questions, and exact next steps
 3. **Git checkpoint — LAST, not first.** Commit and push all current work *including the two files above*. Anything uncommitted will not survive a session boundary, and a checkpoint that commits before writing its own state strands exactly the state the next session needs. `git status --short` must be empty before you stop.
-4. **Compact or request a new session** — If the agent supports conversation compaction/summarization, trigger it. Otherwise, tell the developer: *"This session is getting long. I've created a checkpoint — committed all work and updated `.kerby/STATUS.md` and `memory.log`. A fresh session can pick up from where I left off."*
+4. **Compact or request a new session** — If the agent supports conversation compaction/summarization, trigger it. Otherwise, tell the developer: *"This session is getting long. I've created a checkpoint — committed all work and updated `.kerby/STATUS.md` and the log entry. A fresh session can pick up from where I left off."*
 
 **Rule:** Never let a session expire without a checkpoint. The next agent (or the same agent in a new session) should be able to resume without guessing.
 
@@ -47,7 +47,7 @@ When the conversation is getting long, **proactively create a full checkpoint be
 
 When starting a new session that continues prior work:
 
-1. Read `.kerby/STATUS.md` and `.kerby/memory.log` first — this is your checkpoint
+1. Read `.kerby/STATUS.md` and the log entry this branch added, or else the newest one, first — this is your checkpoint
 2. Check `git log --oneline -10` for recent commits
 3. Run quality gates to confirm the repo is in a clean state
 4. Pick up from the next task in the queue — don't re-do completed work
@@ -80,11 +80,11 @@ any single task, (b) a fresh-eyes pass catches drift a busy implementer missed, 
    to manually verify what shipped this session. Even "no functional changes"
    warrants a one-line note ("session was cleanup only — no behavior to verify").
    Unconditional.
-4. **Checkpoint** — Commit and push. No uncommitted changes left behind.
-5. **Log** — Final session summary in `.kerby/memory.log`
-6. **Update** — `.kerby/STATUS.md` reflects current state
-7. **Document blockers** — If any, add to `.kerby/BLOCKERS.md` and/or issue tracker
-8. **Document human actions** — If any, ensure `DEVELOPER_TODO.md` is complete
+4. **Log** — The change's log entry says where the work stands (`references/communication.md` § Session Logging)
+5. **Update** — `.kerby/STATUS.md` reflects current state
+6. **Document blockers** — If any, add to `.kerby/BLOCKERS.md` and/or issue tracker
+7. **Document human actions** — If any, ensure `DEVELOPER_TODO.md` is complete
+8. **Checkpoint — LAST.** Commit and push everything, the files from steps 4–7 included. `git status --short` must be empty.
 9. **Do NOT merge** — Leave that for human review
 
 > **Calibration note (2026-04-16):** This section was amended after round-1 of

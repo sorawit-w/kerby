@@ -42,8 +42,7 @@ ai:
   usage: []
   notes: []
   memoryPolicy:
-    logTo: .kerby/memory.log
-    maxEntries: 200
+    logTo: .kerby/memory/
   planThreshold: 4
 
 knowledge:

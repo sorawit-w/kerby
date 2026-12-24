@@ -15,7 +15,7 @@ You are onboarding an **existing repo** (real code, git history, conventions) in
 2. **Diff-and-confirm every write.** Show the proposed file (or the proposed addition) and get a yes before writing. Same consent discipline as `install`. Never write silently.
 3. **Never clobber human-curated content.** Refresh re-derives only agent-owned material. Anything a human wrote or verified is frozen. Per-tier refresh rules below.
 4. **Never write secret contents.** When a scan surfaces `.env`-like or credential files, record *paths only*, never the values inside them.
-5. **No git repository = degrade, never improvise VCS.** If the repo has no git history (`git` commands fail), the code-derived tiers still run: `agent-context.yaml`, `CONTEXT.md`, and the `memory.log` stub populate from the filesystem. Skip the git-sourced work — the `git log` decision/lesson scan (§2.4) yields no candidates. The STATUS stub is unaffected — it records no branch in any repo (`references/communication.md` § Status Tracking), so there is no no-git variant of it to write. Do **NOT** `git init` to satisfy a step — that is a repo-state change the human owns (see the ring-fence). Say so in the Finish handoff: which tiers ran, which were skipped for want of git. (This mirrors `audit`'s documented no-git stance — same skill, same input class, handled the same way.)
+5. **No git repository = degrade, never improvise VCS.** If the repo has no git history (`git` commands fail), the code-derived tiers still run: `agent-context.yaml`, `CONTEXT.md`, and the first log entry populate from the filesystem. Skip the git-sourced work — the `git log` decision/lesson scan (§2.4) yields no candidates. The STATUS stub is unaffected — it records no branch in any repo (`references/communication.md` § Status Tracking), so there is no no-git variant of it to write. Do **NOT** `git init` to satisfy a step — that is a repo-state change the human owns (see the ring-fence). Say so in the Finish handoff: which tiers ran, which were skipped for want of git. (This mirrors `audit`'s documented no-git stance — same skill, same input class, handled the same way.)
 </core_principles>
 
 ---
@@ -26,7 +26,7 @@ You are onboarding an **existing repo** (real code, git history, conventions) in
 Read these before starting:
 
 1. `references/project-entry.md` — the resume "Existing Project Flow" this complements
-2. `references/communication.md` — canonical `memory.log` format, commit format
+2. `references/communication.md` — canonical log-entry format, commit format
 3. `references/knowledge-management.md` — knowledge entry schema, `confidence` tiers, proposal workflow
 4. `references/domain-glossary.md` — what belongs in `CONTEXT.md`
 5. `references/recommendations.md` — tool suggestions for § 5 Finish (suggest only; the ring-fence below still forbids installing)
@@ -100,35 +100,36 @@ bash "${KERBY_DIR}/resources/hooks/knowledge-reindex.sh" --force
 
 Create from the engine template `<install-root>/resources/templates/STATUS.md.template` as an **honest onboarding stub**: phase `Onboarded`, no active tasks ("freshly onboarded, no active work"). Do not invent milestones or a task queue for a repo you just met, and write no version, SHA, or branch name — `references/communication.md` § Status Tracking. The guard `scripts/check-status-provenance.sh` covers the version and the SHA; the branch is yours to hold, and the template has no field for one. Confirm; write.
 
-### Stub only — `.kerby/memory.log`
+### First entry only — the log
 
-Append one onboarding entry in the canonical `communication.md` format (Task: "Project onboarding via prepare", Action, Files, Status: DONE, Notes: stack summary + what was populated). Append-only; create if missing.
+Write one onboarding entry in the format and the layout that `references/communication.md` § Session Logging gives (Task: "Project onboarding via prepare", Status: DONE, Notes: stack summary + what was populated). In a project with no log that is a new file under `.kerby/memory/`; never create a `memory.log`.
 
-### Stub only — the shared-state ignore check
+### Shared state only — the ignore check
 
-`memory.log` and `STATUS.md` are tracked shared state (`references/communication.md`
-§ Session Logging), and a stock `.gitignore` frequently defeats that: a bare `*.log`
-pattern silently swallows `memory.log`, so every entry the agent writes stays on one
-machine.
+The log and `STATUS.md` are tracked shared state (`references/communication.md`
+§ Session Logging). An ignore pattern defeats that silently: every entry the agent writes
+stays on one machine. Run `git check-ignore -v` on the entry you just wrote and on
+`.kerby/STATUS.md`:
 
-Run `git check-ignore -v .kerby/memory.log`. If a pattern matches, propose appending
-exactly this to `.gitignore`, behind the same diff-and-confirm as every other write here:
+- **Nothing matches** → skip silently.
+- **A pattern covers all of `.kerby/`** → do not edit it. Say which pattern it is, and that
+  the log and `STATUS.md` stay machine-local until the user changes it.
+- **The project still keeps an old `.kerby/memory.log`, and a stock `*.log` matches it** →
+  propose appending exactly this to `.gitignore`, behind the same diff-and-confirm as every
+  other write here:
 
-```
-!.kerby/memory.log
-```
+  ```
+  !.kerby/memory.log
+  ```
 
-Rules: append, never rewrite — the rest of the file is the project's. Skip silently if
-nothing matches. If the user declines, say plainly that `memory.log` stays machine-local
-and the shared-history rule does not apply to this repo.
+  Append, never rewrite — the rest of the file is the project's. If the user declines, say
+  plainly that the log stays machine-local and the shared-history rule does not apply to
+  this repo.
 
-**No `.gitattributes` entry, deliberately.** `merge=union` is the obvious idea for an
-append-only log and it silently corrupts this one — git merges lines, not records, so two
-entries sharing a `Status: DONE` tail get that tail emitted once and the first entry loses
-it. `references/communication.md` carries the reproduction. Leave both files on the
-default merge.
+**No `.gitattributes` entry, deliberately.** `references/communication.md` § The old layout
+shows how `merge=union` corrupts a `memory.log`.
 
-This ignore line is the one adjacent, non-`.kerby/` file `prepare` may touch.
+The `.gitignore` line is the one adjacent, non-`.kerby/` file `prepare` may touch.
 
 </populate>
 
@@ -158,8 +159,8 @@ Complete before declaring done:
 2. **`CONTEXT.md`** has ≥3 real glossary terms + a module map, confirmed (a `GLOSSARY.md` needs the terms only).
 3. **`.kerby/knowledge/`** candidates drafted (auto on first run, opt-in after) as `confidence: low`, each confirmed; index regenerated.
 4. **`.kerby/STATUS.md`** honest onboarding stub created.
-5. **`.kerby/memory.log`** onboarding entry appended.
-6. **Shared-state ignore checked** — if a generic pattern hid `.kerby/memory.log`, the `!.kerby/memory.log` negation was proposed and either appended (confirmed) or declined, with the machine-local consequence stated.
+5. **Onboarding log entry** written.
+6. **Shared-state ignore checked** — if a pattern hid the log, the user was told; for an old `.kerby/memory.log`, the `!.kerby/memory.log` negation was proposed and either appended (confirmed) or declined, with the machine-local consequence stated.
 7. **Tell the human what's now agent-drafted and needs review** — especially the `confidence: low` knowledge entries and proposed glossary terms.
 8. **Code-intelligence suggestion, if one is due** — per `references/working-patterns.md` § Code-Intelligence Routing (no diagnostics or code-graph tool connected, and the repo is large or unfamiliar). Suggest only: installing is outside `prepare` even on a yes, so the human installs it or asks for it as its own task.
 </finish>
@@ -176,6 +177,6 @@ Complete before declaring done:
 - author `DESIGN.md` — design-token authority is a separate concern; tokens are only sometimes code-inferable and a wrong contract is worse than none. If a UI project lacks one (no spec found per `references/design-md.md` § Location), mention it; don't generate it. See `references/design-md.md`;
 - create `ROADMAP.md` — only on explicit user request;
 - create a working branch, commit, push, or merge — leave VCS actions to the human;
-- touch any adjacent user file **other than** the single line § 3 names: a `!.kerby/memory.log` negation in `.gitignore`, and only when a generic pattern would otherwise leave that file untracked. It is proposed behind diff-and-confirm, appended never rewritten, and exists only so shared state can actually be shared. Nothing else outside `.kerby/` and the context artifacts is in scope;
+- touch any adjacent user file **other than** the single line § 3 names: a `!.kerby/memory.log` negation in `.gitignore`, and only in a project that already keeps its log in that file while a generic pattern leaves it untracked. It is proposed behind diff-and-confirm, appended never rewritten, and exists only so shared state can actually be shared. Nothing else outside `.kerby/` and the context artifacts is in scope;
 - write secret file *contents* into any artifact.
 </out_of_scope>

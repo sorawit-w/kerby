@@ -47,7 +47,7 @@ or none.)
 | Investigate / explain (no change asked for) | **none** — [`BOOTSTRAP.md`](BOOTSTRAP.md) § 4 Read-Only Answers | Answer the question and stop: no writes, no commit, no branch, no gate run to certify the answer. Observing is still allowed; the evidence is the file:line citation. |
 | New project (no code) | [`new-project.md`](workflows/new-project.md) | Greenfield setup from requirements — branch, scaffold, fill `agent-context.yaml`, `ROADMAP.md`, verify. |
 | Existing code, no kerby artifacts yet | [`adopt-existing.md`](workflows/adopt-existing.md) | Onboard an existing repo (the `prepare` command) — derive context artifacts from code + git history, tiered by inferability, diff-and-confirm on every write. |
-| Feature / enhancement / refactor / tech debt | [`feature.md`](workflows/feature.md) | Plan, then the task loop (do → check → commit gate → log → repeat), then validate + finish. |
+| Feature / enhancement / refactor / tech debt | [`feature.md`](workflows/feature.md) | Plan, then the task loop (do → check → commit gate → repeat), then validate + finish with one log entry. |
 | Bug fix | [`bugfix.md`](workflows/bugfix.md) | Reproduce → diagnose root cause (≤3 hypotheses) → failing test + minimal fix → commit gate → finish. |
 | Docs / config / single-file edit (complexity 1–3) | [`quick-task.md`](workflows/quick-task.md) | Fit-check, in-place branch, do → check → commit. Escalates to `feature` if it outgrows the bounds. |
 | ⚠️ **High-stakes** — auth · payments · migrations · infra · CI · prod-traffic values | always [`feature.md`](workflows/feature.md) | Override: blast radius isn't bounded by LOC, so these route to `feature` even for one-line edits — **never `quick-task`**. |
@@ -63,9 +63,9 @@ hard-blocks a few irreversible actions (hooks); it never writes the test or impl
 the change. The diagrams below show *where it sits* inside the agent's own loop, keyed
 to task type.
 
-**Feature loop** — `Plan → Do → Check → Commit gate → Log → repeat → Validate + finish`. Test-first is a preference *inside* `Do`, not a leading phase; the commit gate runs on **every** iteration, not once at the end, at whichever tier the staged diff selects.
+**Feature loop** — `Plan → Do → Check → Commit gate → repeat → Validate + finish`. Test-first is a preference *inside* `Do`, not a leading phase; the commit gate runs on **every** iteration, not once at the end, at whichever tier the staged diff selects.
 
-![kerby's place in the agent's feature task loop: the agent runs plan, do, check, commit gate, log, repeat, then validate and finish; kerby shapes each step as a rule (teal); the amber commit gate is behavioral, not hook-enforced — hooks block secrets and protected-branch commits, not a skipped gate; a failing gate triggers a retry budget then revert.](assets/feature-loop.svg)
+![kerby's place in the agent's feature task loop: the agent runs plan, do, check, commit gate, repeat, then validate and finish; kerby shapes each step as a rule (teal); the amber commit gate is behavioral, not hook-enforced — hooks block secrets and protected-branch commits, not a skipped gate; a failing gate triggers a retry budget then revert.](assets/feature-loop.svg)
 
 **Bugfix loop** — same commit gate and failure branch, different front half: `Reproduce → Diagnose (root cause) → Fix (failing test → minimal fix) → commit gate → finish`. It does **not** start by writing tests; the failing test comes after diagnosis, inside `Fix`.
 
@@ -84,12 +84,13 @@ also works while only one loaded rulebook provides the command — inference):
 
 | Command | What it does |
 |---|---|
-| `kerby swe prepare` | Onboard an **existing repo**: populate (and refresh) the artifacts BOOTSTRAP reads at session start — `agent-context.yaml`, `CONTEXT.md`, `.kerby/knowledge/`, `.kerby/STATUS.md`, `.kerby/memory.log` — from your real code and git history. Tiered by inferability; **diff-and-confirm on every write**; refresh never clobbers human-curated content. The existing-code counterpart to greenfield `new-project` setup. The `.kerby/knowledge/` candidate pass auto-runs on first onboarding and is opt-in once entries exist — force it with `kerby swe prepare:knowledge` (or "force the knowledge pass"). |
+| `kerby swe prepare` | Onboard an **existing repo**: populate (and refresh) the artifacts BOOTSTRAP reads at session start — `agent-context.yaml`, `CONTEXT.md`, `.kerby/knowledge/`, `.kerby/STATUS.md`, a first log entry — from your real code and git history. Tiered by inferability; **diff-and-confirm on every write**; refresh never clobbers human-curated content. The existing-code counterpart to greenfield `new-project` setup. The `.kerby/knowledge/` candidate pass auto-runs on first onboarding and is opt-in once entries exist — force it with `kerby swe prepare:knowledge` (or "force the knowledge pass"). |
 | `kerby swe audit` | **Read-only** static conformance audit of a real-coding project against the *current* rule corpus → self-contained HTML report under `.kerby/audits/` (git-excluded). `audit [--full] [<dimension> ...]` — incremental by default, dimensions `security`/`quality`/`data`/`git-hygiene`/`docs`; `--sast` adds the pinned deterministic scan layer. Derived + classifier-anchored: only checks rules that leave durable artifacts, names what it can't statically see in a coverage banner. Never edits/commits/merges. NOT a bug review (`/code-review`) or a SKILL.md audit (`skill-evaluator`); redirects to the latter on a skill repo. |
+| `kerby swe migrate-log` | Move an old `.kerby/memory.log` into **one file per entry** under `.kerby/memory/`, so branches stop conflicting at the end of one file. A script does it: the first run only reports, and it stops when a fetched branch has entries that `HEAD` lacks. The log is deleted only after the new files are proven equal to it byte for byte. Never commits. |
 
-Both are idempotent — `prepare` re-derives only agent-owned content and is a diffs-only
+`prepare` and `audit` are idempotent — `prepare` re-derives only agent-owned content and is a diffs-only
 near-no-op on an already-onboarded repo; `audit` writes a timestamped report and never
-mutates the repo.
+mutates the repo. `migrate-log` runs once per repo.
 
 ## Layout
 
@@ -101,7 +102,7 @@ mutates the repo.
 | `workflows/` | the five task-shape playbooks (new-project, adopt-existing, feature, bugfix, quick-task) |
 | `hooks/` | tool-boundary enforcers (destructive-git, `.env` protection, high-stakes routing, …) + tests |
 | `commands/` | the bodies of this rulebook's user-invocable commands |
-| `templates/`, `scripts/`, `assets/` | agent-context schema/template + validator, audit/html templates, workflow diagrams |
+| `templates/`, `scripts/`, `assets/` | agent-context schema/template + validator, audit/html templates, the log migration, workflow diagrams |
 
 Self-contained: everything this rulebook *declares* lives in this folder. Copy the
 folder, get the rules — the receiving kerby will still ask its user for approval

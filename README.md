@@ -217,7 +217,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.15.0` — swe 2.26.0: a commit that touches `.kerby/knowledge/` is refused when its staged `KNOWLEDGE.md` index is stale, so the next session no longer opens with an index edit nobody made.
+Current release: `10.16.0` — swe 2.27.0: the log is one file per change under `.kerby/memory/`, so branches stop conflicting at the end of one file; session start lists the ten newest, and `kerby swe migrate-log` moves an old `memory.log`.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

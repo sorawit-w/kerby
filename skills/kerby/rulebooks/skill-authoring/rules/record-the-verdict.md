@@ -8,25 +8,23 @@ only checkable later if the pass was written down *with the text-state it
 covered*. An unrecorded pass is a remembered pass, and memory does not survive
 a session boundary.
 
-## Which identifier — pick the one the home allows
+## Which identifier — the tree hash
 
-The evaluated tree is usually uncommitted when the pass runs, so name an
-identifier that exists at record time. Prefer a home that records the commit
-SHA after the fact:
+Name the **tree hash** of the evaluated folder: `git rev-parse HEAD:<folder>`,
+or `git write-tree --prefix=<folder>/` for text that is staged but not
+committed yet. It exists at record time and still names the same text after a
+squash merge. A commit SHA does neither. If that folder also holds `.kerby/` (a
+skill at the repository root), committing the log entry would change its hash:
+name the hash of `SKILL.md` and of each evaluated subfolder instead.
 
-| Durable home | Identifier that works there |
-|---|---|
-| PR body (preferred) | the branch HEAD commit SHA, recorded after the evaluated change is committed and pushed |
-| `.kerby/memory.log` | the committed SHA, once it exists |
-| Commit message | it cannot hold its own SHA — carry the verdict here and the SHA in the PR body/`memory.log`, or, if the commit message must stand alone, a `git rev-parse HEAD:` tree hash of the evaluated instruction files |
-
-For a multi-file skill change, identify the *set* that was evaluated (the
-commit that lands it), not one file in isolation.
+The same identifier goes in every durable home: the PR body (preferred), the
+log entry, the commit message. For a multi-file skill change, it covers the
+*set* that was evaluated, not one file in isolation.
 
 One line. Shape:
 
 ```
-skill-evaluator: clean (34/34) at 3f2c1ab — 2026-07-05
+skill-evaluator: clean (34/34) at tree 3f2c1ab — 2026-07-05
 ```
 
 Name the actual verdict — `clean`, or the finding count if not clean — and the

@@ -46,7 +46,7 @@ the human.
 
 **Default: write project state under `.kerby/`** in the consuming repo — it is
 kerby's project-state dir (the engine already keeps `rulebooks.lock` and external
-clones there, and the `swe` rulebook keeps `memory.log`, `STATUS.md`, `knowledge/`,
+clones there, and the `swe` rulebook keeps `memory/`, `STATUS.md`, `knowledge/`,
 `audits/` there). One dir to gitignore-or-commit deliberately, one dir the user
 audits, one dir that never collides with their sources. Never write under
 `.kerby/rulebooks/` — that subtree is the engine's external-rulebook
