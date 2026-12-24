@@ -10,7 +10,7 @@ For simple tasks — single-file edits, config changes, documentation updates, o
 The quick-task path is appropriate only when ALL of these hold. If even one fails, switch to the task-type workflow (`bugfix.md` for a bug fix, else `workflows/feature.md`) and start from its step 2 — no exceptions.
 
 - **A change is actually being made** — if the ask is to explain or investigate, the route is `investigate` (BOOTSTRAP.md § 3), not quick-task. Every step below writes; none of them check first
-- **No new files** — you're editing existing files only, not adding modules
+- **No new files** — you're editing existing files only, not adding modules. The log entry from step 4 does not count
 - **No test edit required** — tests may *run* during checks, but the change must not require editing an assertion, fixture, or test scaffold. What matters is whether a test file has to change, not where the file you opened lives; a copy edit that a snapshot asserts requires a test edit and so fails this. This is the only definition — the checks below apply it, they do not redefine it
 - **No schema, contract, or public-type changes** — no DB migrations, no exported type/interface shape changes, no public API edits
 - **No high-stakes paths** — auth, payments, migrations, infra, CI/CD, production-traffic-shaping constants (see BOOTSTRAP.md §3 "High-stakes path override")

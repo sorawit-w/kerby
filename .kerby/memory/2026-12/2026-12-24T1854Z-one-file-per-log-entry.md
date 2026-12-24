@@ -1,6 +1,7 @@
 [2026-12-24T18:54:40Z]
 Task: kerby 10.16.0 — the log is one file per change, and session start lists the ten newest
 Action: Replaced the shared memory.log with one entry file per change under .kerby/memory/, removed the log step from the task loop, and added the migrate-log command. Moved this repository's 131 records with that command.
-Evidence: pending
-Status: IN PROGRESS
-Notes: pending
+Evidence: All 16 self-test scripts, the hook-tier, compat, plan-gate and status checks, and the validator on base, swe and skill-authoring pass. The 131 files joined in the old order equal the old log byte for byte. migrate-log ran on copies of 13 real logs (up to 611 records) with no byte lost, and the two merge cases ran in a throwaway repository. skill-evaluator, in session: clean (54/54 in 12 split-role tests) at tree 22ed7c78652fc8649b4887371e089c339ba8a700 of skills/kerby — 2026-12-25. The last 9 assertions ran on that tree; the first 45 ran on d3a190cb69c7ae85de4930492b2da21b4ae9ff69, two sentences earlier.
+Status: DONE
+Notes: The evaluator passed everything, but its executors showed two unclear spots, both fixed: the quick-task fit check counted the log entry as a new file, and the advice for an abandoned remote branch was undone by the next fetch. Merge tests found one gap in the design: in a log where one record is more than half of the text, git reads the deletion as a rename and can add a late entry to the wrong file without a conflict. communication.md now says so, and its check catches it. Half of the 13 real logs were ignored by git through a stock *.log rule, so migrate-log warns that the new files would become visible, and it stops when a tracked log would move into an ignored folder. The macOS iconv rejects valid UTF-8 longer than its buffer; the hook test uses Python for that check. A fresh-session evaluation runs apart from this work.
+Observations: Two of the 13 real logs have branches with entries that their HEAD lacks (2 and 17 branches), so migrate-log stops there until someone decides about them.
