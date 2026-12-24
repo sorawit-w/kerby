@@ -16,7 +16,7 @@ All notable changes to `kerby` are documented here. Format follows
 
 **If your project still has a `memory.log`:** nothing moves until you say so. The file stays in use and append-only, with the same new rules: one entry per change, the new fields, written before the final commit. Session start prints it as before.
 
-**Before a team migrates:** update kerby on every machine first. An older kerby does not know the folder and keeps appending to the old log. An old branch that does so after the migration gets a visible conflict; keep the deletion and move its entry into a file of its own.
+**Before a team migrates:** update kerby on every machine first. An older kerby does not know the folder and keeps appending to the old log. An old branch that does so after the migration gets a visible conflict in all but the shortest logs; keep the deletion and move its entry into a file of its own.
 
 ## [10.15.0] — 2026-12-09
 

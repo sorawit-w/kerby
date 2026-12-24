@@ -82,7 +82,7 @@ git diff --no-renames --name-status --diff-filter=a $(git merge-base <base> HEAD
 
 It must print nothing. A line means an entry that was already on the base branch was edited, renamed or deleted: restore it, and write the correction as a new entry. (After `migrate-log`, the same rule covers the entries it created.)
 
-**An old branch that still appends to a deleted `memory.log`** gives a conflict: deleted on one side, changed on the other. Keep the deletion, and move each entry that only the branch has into its own file, named from its own timestamp.
+**An old branch that still appends to a deleted `memory.log`** gives a conflict: deleted on one side, changed on the other. Keep the deletion, and move each entry that only the branch has into its own file, named from its own timestamp. In a short log, where one entry is more than half of the text, git can read the deletion as a rename instead and put the branch's entry at the end of that entry's file, sometimes without a conflict. The check above shows that file as `M`: restore it, and move the branch's entry out the same way.
 
 ### The old layout: one `memory.log`
 
