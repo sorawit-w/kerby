@@ -1,0 +1,8 @@
+[2026-08-21T00:00:00Z]
+Task: PR C round 2 — Codex DENIED (P0=0 P1=3 P2=1), fix pass
+Action: (1) Checkpoint/session-end paths still stranded state — context-management.md, implementation-planning.md, working-patterns.md and BOOTSTRAP § 6 all committed FIRST then wrote STATUS/memory.log, with nothing after. Reordered all four to write state then commit, and corrected communication.md, which had wrongly classified them as loop-ordering paths swept by a terminal gate they do not have. (2) The `@{u}` assertion I added in round 1 errors with `fatal: no upstream configured` on a never-pushed branch — verified on this very branch. feature/bugfix now push (`-u origin HEAD`) before asserting. (3) The conflict rule was only correct for two appends; if one side EDITS a past entry git often merges cleanly and the rewrite lands unnoticed. Rule now says diff against the merge base first, restore the base version of any pre-existing record, and add corrections as new entries. (4) .gitignore's comment still referenced the deleted .gitattributes.
+Files: swe/references/{communication,context-management,implementation-planning,working-patterns}.md, swe/BOOTSTRAP.md, swe/workflows/{feature,bugfix}.md, .gitignore, CHANGELOG.md
+Commit: (pending)
+Status: DONE
+Notes: Round budget 2 of 3 used — one left. P1 count went 5 -> 3, and every round-2 finding was a consequence of a round-1 fix rather than a new area, which is convergence rather than flailing.
+Observations: Two of the three were defects I INTRODUCED while fixing round 1 — the `@{u}` assertion and the incomplete conflict rule. Fixing a workflow ordering bug in three files while four more carried the same shape is the "grep every caller" rule failing in my own hands, twice in one PR.

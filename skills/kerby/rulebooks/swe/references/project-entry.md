@@ -180,7 +180,7 @@ Read in order:
 
 1. `agent-context.yaml` — runtime, framework, conventions, entry points
 2. `README.md` — project purpose, quick start
-3. `.kerby/memory.log` — recent actions, blockers (last 20 entries)
+3. The log — recent changes and blockers (`BOOTSTRAP.md` § 2 says where it is and how much to read)
 4. `.kerby/knowledge/KNOWLEDGE.md` — knowledge base index (if it exists). Scan for relevant entries.
 5. Agent context file (`.cursorrules`, `CLAUDE.md`, etc.)
 6. `package.json` / `deno.json` — verify runtime and dependencies
@@ -236,15 +236,10 @@ bun run lint
 bun run test
 ```
 
-Document the results in `.kerby/memory.log` (see `communication.md` for base format). For project entry, include:
+Put the results in the change's log entry (`references/communication.md` § Session Logging). For project entry, its `Notes:` include:
 
 ```
-[YYYY-MM-DDTHH:MM:SSZ]
-Task: Project entry — [project name]
-Action: Assessed project state and verified environment
-Files: agent-context.yaml, .kerby/memory.log
-Status: DONE
-Notes: State=[new|existing], Stack=[runtime, framework, tools], Build=[pass|fail], Next=[planning|execution|error handling]
+State=[new|existing], Stack=[runtime, framework, tools], Build=[pass|fail], Next=[planning|execution|error handling]
 ```
 
 ---
@@ -254,7 +249,7 @@ Notes: State=[new|existing], Stack=[runtime, framework, tools], Build=[pass|fail
 ### When to Create
 
 - **`agent-context.yaml`** — at project start (new project workflow, step 3)
-- **`.kerby/memory.log`** — at session start (first entry: project name, stack, current state)
+- **The log** — with the first change (`references/communication.md` § Session Logging)
 - **`.kerby/STATUS.md`** — before multi-phase work (implementation planning)
 - **`.kerby/BLOCKERS.md`** — when a task fails after retry budget exhausted
 - **`.kerby/knowledge/KNOWLEDGE.md`** — bootstrapped automatically by the `knowledge-bootstrap` hook at session start (default on). If hooks aren't wired for this project, copy the engine template `<install-root>/resources/templates/KNOWLEDGE.md.template` manually when the first entry is approved. See `references/knowledge-management.md` and `references/hooks.md`.
@@ -264,14 +259,10 @@ Notes: State=[new|existing], Stack=[runtime, framework, tools], Build=[pass|fail
 | File | When |
 |------|------|
 | `agent-context.yaml` | After major architectural decisions or stack changes |
-| `memory.log` | After every session or task completion |
+| the log | One entry per change, before its final commit |
 | `STATUS.md` | After every phase completion or major milestone |
 | `BLOCKERS.md` | After documenting a blocker; remove when resolved |
 | `knowledge/` | When a decision, convention, or lesson emerges. Propose to user first. |
-
-### Memory Log Format
-
-Use the canonical format from `communication.md`. All entries follow the same structure — see that file for the definitive schema.
 
 ---
 
@@ -291,7 +282,7 @@ Use the canonical format from `communication.md`. All entries follow the same st
 ### Existing Project: Resume
 
 1. Read `agent-context.yaml`
-2. Read `.kerby/memory.log` (last 20 lines)
+2. Read the log entry this branch added, or else the newest one
 3. Check build/lint/test status
 4. Route to appropriate workflow
 

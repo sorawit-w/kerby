@@ -1,0 +1,8 @@
+[2026-08-21T00:00:00Z]
+Task: PR A — protect-env scope + scanner install hint
+Action: Narrowed protect-env from "all .env*" to "existing non-template env file"; added template allow-list (example/template/sample, basename-anchored) and create-if-absent; relative paths fail closed. Created protect-env.test.sh (19 assertions) — it was the only swe hook without one. Added the remedy line to base's degraded-scanner notice + 2 test assertions. Updated guardrails.md (new § Environment Files), swe/references/hooks.md, threat-model.md, swe/README.md, resources/references/hooks.md.
+Files: skills/kerby/rulebooks/swe/hooks/protect-env.{sh,test.sh}, base/hooks/pre-commit-check.{sh,test.sh}, swe/references/{guardrails,hooks,threat-model}.md, swe/README.md, resources/references/hooks.md, both rulebook.toml, CHANGELOG.md, README.md, 3 plugin manifests
+Commit: 3320d3b
+Status: DONE
+Notes: Dropped the planned tool_name dependency — Edit fails on a missing file anyway, so the existence test alone carries the same guarantee without trusting an unverified payload field. Version parity needs FIVE sources, not the three the plan named: CHANGELOG.md and README.md also carry it (check-skill-compat.py caught this).
+Observations: kerby's own floor blocked the first commit attempt — the added guardrails.md line spelled a live-key prefix literally, the exact self-match pre-commit-check.sh warns about in its own header. Fixed by describing the prefixes instead. The scan reads working-tree diffs, not just the index, so it fired before anything was staged. Scanner absent on this machine: floor running narrow.

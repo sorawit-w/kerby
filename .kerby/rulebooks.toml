@@ -2,8 +2,8 @@
 # Trust-inert: grants no approval; externals still TOFU on every machine.
 [[rulebook]]
 id = "skill-authoring"    # builtin — resolves against the local install
-version = "1.2.0"
+version = "1.2.1"
 
 [[rulebook]]
 id = "swe"                # builtin — resolves against the local install
-version = "2.26.0"
+version = "2.27.0"

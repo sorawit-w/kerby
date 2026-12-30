@@ -85,9 +85,8 @@ Execute these steps in order. Do NOT skip the commit.
    git add <specific-files>
    git commit -m "fix(<scope>): <description>"
    ```
-7. Append to `.kerby/memory.log`
 
-If the fix requires multiple changes, repeat steps 1–7 for each change. Each completed fix gets its own commit. See `references/quality-gates.md` for gate tier details.
+If the fix requires multiple changes, repeat steps 1–6 for each change. Each completed fix gets its own commit. See `references/quality-gates.md` for gate tier details.
 </fix>
 
 <finish>
@@ -97,7 +96,7 @@ Complete ALL of these before declaring done:
 
 1. **Quality gates pass** — all tests green, no regressions
 2. **Project state written — before the commit, not after.** These are shared, committed artifacts (`references/communication.md` § Session Logging), so they belong to the change that produced them:
-   - **`.kerby/memory.log`** — what the bug was, what caused it, how you fixed it
+   - **The log entry** — one for the whole fix: what the bug was, what caused it, how you fixed it (`references/communication.md` § Session Logging)
    - **`.kerby/STATUS.md`** — where things stand, not what happened. **Read `references/communication.md` § Status Tracking before writing it** — that section is the authority on what may and may not go in this file, and it is not loaded until you read it
    - **`.kerby/knowledge/` lesson** if this bug reveals an operational lesson worth keeping. Propose before writing; skip if nothing applies
    - **`CONTEXT.md`** if a new domain term was introduced or renamed. See `references/domain-glossary.md`
@@ -109,11 +108,11 @@ Complete ALL of these before declaring done:
    ```
 4. **Manual verification instructions provided** — emit the **How to Verify** block per `BOOTSTRAP.md` § 4 (Manual Verification Instructions). For a bug fix, include: steps to reproduce the original bug (should no longer occur), steps confirming the fix, and related areas to spot-check for regressions.
 5. **Realized Outcomes captured (grade ≥ `plan_threshold`)** — per `BOOTSTRAP.md` § 4 / `workflows/feature.md` § 7: place the actual run result next to the Expected Outcome from `workflows/feature.md` § 3 (this workflow has no § 3 plan of its own — its § 3 is Diagnose), emit `outcome: <case> — match | mismatch | not exercised` (one line per row of the case table), and on mismatch route code-wrong (fix via this workflow's loop, bounded by the circuit breaker) / prediction-wrong (update + log) / ambiguous (STOP). Skip only when the plan was waived by a logged user opt-out (§ 2.5).
-6. **Working tree clean — the terminal gate.** Re-run `git status --short`; it must be empty. Then `git push` and confirm it reported everything up to date. Do not use `git push -u origin HEAD` to force an upstream — on a branch already tracking a differently-named remote branch it creates a second remote branch and retargets the upstream to it. And check `git log @{u}..` only once an upstream exists; without one it exits `fatal: no upstream configured` rather than reporting success. Step 3 is not the last thing that writes — step 5 can find a real bug and change code, and per-iteration `memory.log` entries from § 5 are still uncommitted. Commit **and push** anything outstanding now, before the PR exists. **If step 7 itself writes anything** (the Preserve-branch option notes the branch and reason in `.kerby/memory.log`), commit and push that too, then re-run this check.
+6. **Working tree clean — the terminal gate.** Re-run `git status --short`; it must be empty. Then `git push` and confirm it reported everything up to date. Do not use `git push -u origin HEAD` to force an upstream — on a branch already tracking a differently-named remote branch it creates a second remote branch and retargets the upstream to it. And check `git log @{u}..` only once an upstream exists; without one it exits `fatal: no upstream configured` rather than reporting success. Step 3 is not the last thing that writes — step 5 can find a real bug and change code. Commit **and push** anything outstanding now, before the PR exists. **If step 7 itself writes anything** (the Preserve-branch option notes the branch and reason in the log entry), commit and push that too, then re-run this check.
 7. **Branch finalization — pick one of four options** (same as feature workflow):
    - **Open PR** (default) — push branch; open PR; if a worktree was used, keep it until the PR is merged
    - **Merge locally** (solo project / approved hotfix) — merge; if a worktree was used, `git worktree remove .worktrees/<name>`
-   - **Preserve branch** (more work expected) — note reason in `.kerby/memory.log`; keep the worktree if one was used
+   - **Preserve branch** (more work expected) — note reason in the log entry; keep the worktree if one was used
    - **Discard** (requires explicit user confirmation) — leave the branch first (`git worktree remove --force .worktrees/<name>` if one was used, else `git checkout <base>`), then `git branch -D <branch>` (git refuses to delete a checked-out branch)
    
    On an in-place branch (the default), skip the worktree actions — they apply only when an escalation trigger created one.

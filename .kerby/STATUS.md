@@ -2,7 +2,7 @@
 
 > **Position only.** This file answers *where do things stand* — never *what
 > happened*, *which version*, or *what a PR is doing*. Those have authorities
-> already: the manifests, git, `.kerby/memory.log`, the tracker. Rewrite this from
+> already: the manifests, git, the log, the tracker. Rewrite this from
 > what they currently say, never from memory of what you set an hour ago. Every
 > line must still be true the moment this file lands on the base branch: no review
 > or release state, and no row for shipping the work that lands it.
@@ -51,8 +51,6 @@ re-review:
   name a sink instead of deferring to `guardrails.md` § Where a finding goes.
 - **`planThreshold` runtime cap is unenforced** — the schema states the cap; nothing
   checks it at load.
-- **`memory.log` has no `Evidence:` field** — a record can claim DONE without naming what
-  proved it.
 - **`check-skill-compat.py` has no test of any kind** — it is the HARD-always gate, and a
   guard with no test is an untested claim of safety.
 - **`roadmap.md` calls `STATUS.md` ephemeral; `communication.md` calls it tracked shared
@@ -63,12 +61,6 @@ re-review:
 - **Pin canonicalization** — the reconcile rewrites only when `version` or `path_or_url`
   differ, so a pin that is otherwise current but carries a non-null `sha256` or a stray
   `local_path` stays non-canonical.
-- **`memory.log`** — one record written before the state-lands-inside-the-PR change landed the format rules is missing its
-  `[timestamp]` header and `Commit:` field. Append-only, so it needs a correction entry
-  rather than an edit.
-- **State-write ordering** — `context-management.md`'s shutdown path and
-  `implementation-planning.md`'s validation step still write after their commit. Part of
-  the same scope question as `prepare`'s ring-fence above.
 - **`uninstall <id>` on an id the install no longer ships is undefined** — the scoped
   sweep derives signatures from that rulebook's manifest, which cannot resolve. `install`'s
   dead-script prune is the working path; the text should say so or define the case.

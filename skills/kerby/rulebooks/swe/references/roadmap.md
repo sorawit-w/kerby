@@ -83,7 +83,7 @@ The parent's status reflects the rollup: any sub-item `[~]` makes the parent `[~
 
 `ROADMAP.md` is for **features and major changes** — not every commit.
 
-| Goes in | Stays in `.kerby/memory.log` / git history |
+| Goes in | Stays in the log / git history |
 |---------|------------------------------------------|
 | New features (auth, billing, dashboard) | Bug fixes |
 | Major refactors that change capability | Chores (dep bumps, formatting) |
@@ -140,7 +140,7 @@ For **new projects**, the agent populates `ROADMAP.md` from the requirements as 
 
 ## Update Discipline (Or the File Dies)
 
-`ROADMAP.md` only earns its keep if it stays current. The intended pattern is to wire updates into the feature-workflow commit loop alongside the existing `.kerby/memory.log` discipline:
+`ROADMAP.md` only earns its keep if it stays current. The intended pattern is to wire updates into the feature-workflow commit loop alongside the existing log-entry discipline:
 
 | Action | Update |
 |--------|--------|
@@ -148,7 +148,7 @@ For **new projects**, the agent populates `ROADMAP.md` from the requirements as 
 | Hitting a blocker | Flip to `[!]`, add a one-line reason |
 | Resuming after a block clears | Flip `[!]` back to `[~]`, remove the blocker note |
 | Completing | Flip to `[x]`, sweep to `## Shipped` (immediately or in batches when the active list gets crowded) |
-| Cancelling/descoping | Delete the line, note the decision in `.kerby/memory.log` |
+| Cancelling/descoping | Delete the line, note the decision in the log entry |
 | Deferring work out of a change you shipped, where `guardrails.md` selects this file | Add a `[ ]` line under `## Follow-ups`, naming what it was deferred from |
 | Picking up a follow-up | Move the line out of `## Follow-ups` into the active list, then treat it as any other item |
 
@@ -161,7 +161,7 @@ A finishing-checklist self-check ("`ROADMAP.md` reflects the work just shipped")
 - **`references/implementation-planning.md`** — when a `ROADMAP.md` item is complex enough to need a phased multi-session execution plan, spawn an implementation plan as a separate doc. The roadmap item stays as a single line; the plan doc handles the detail. Collapse back to `[x]` on the roadmap when the plan completes.
 - **`.kerby/knowledge/`** — captures *why* a feature was built a certain way. Roadmap captures *what* is built or planned. Cross-reference from a roadmap item to a knowledge entry when the design rationale matters (e.g., `- [x] Auth (Clerk) — see [decision-auth.md](.kerby/knowledge/decision-auth.md)`).
 - **`.kerby/STATUS.md`** — ephemeral session state ("currently working on X, blocked on Y"). Roadmap is durable across sessions; STATUS.md is reset/overwritten as work moves.
-- **`.kerby/memory.log`** — append-only session log. Roadmap is curated and edited.
+- **The log** (`.kerby/memory/`) — one entry per change, never edited after it lands. Roadmap is curated and edited.
 - **`DEVELOPER_TODO.md`** and **`.kerby/BLOCKERS.md`** — neither is a deferral sink, and `## Follow-ups` does not replace either. `DEVELOPER_TODO.md` holds actions only a human can take (obtain an API key, create a cloud resource). `.kerby/BLOCKERS.md` holds a failure state — work that stopped against a wall. `## Follow-ups` holds work the agent *could* have done and deliberately did not. Three different situations; putting one in another's file is how all three stop being trusted.
 
 ---

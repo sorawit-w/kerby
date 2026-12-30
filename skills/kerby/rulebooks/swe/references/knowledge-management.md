@@ -1,6 +1,6 @@
 # Knowledge Base
 
-A curated, project-level knowledge base that gives AI agents the context they need to make better decisions. Unlike `memory.log` (append-only session logs) or `STATUS.md` (ephemeral state), the knowledge base is **edited, organized, and maintained** — more like a wiki than a log.
+A curated, project-level knowledge base that gives AI agents the context they need to make better decisions. Unlike the log (one entry per change, `.kerby/memory/`) or `STATUS.md` (ephemeral state), the knowledge base is **edited, organized, and maintained** — more like a wiki than a log.
 
 > **Glossary lives elsewhere.** Domain vocabulary — names of concepts used repeatedly across the project — belongs in `CONTEXT.md` at project root, not here. See `references/domain-glossary.md`. The knowledge base captures decisions, conventions, lessons, and references; it isn't a thesaurus.
 
@@ -17,7 +17,7 @@ A curated, project-level knowledge base that gives AI agents the context they ne
 | `lesson` | "We discovered that batch inserts over 10k rows cause timeouts on our Neon tier", "The Stripe webhook retry window is 72 hours — design idempotency around that" | Captures hard-won operational knowledge that saves future debugging time |
 
 **What does NOT belong here:**
-- Session logs → `memory.log`
+- What a change did → the log entry
 - Current progress/state → `STATUS.md`
 - User preferences and working style → auto-memory (`MEMORY.md`)
 - Code patterns discoverable by reading the codebase
@@ -147,7 +147,7 @@ Read this index to find relevant context before planning or implementing.
 
 - Things obvious from reading the code
 - Temporary state or in-progress work (use STATUS.md)
-- Session-level notes (use memory.log)
+- Session-level notes (use the log entry)
 - User preferences (use auto-memory)
 
 ### The Proposal Workflow
@@ -210,7 +210,7 @@ When a decision is reversed or a convention changes:
 
 ### Keeping the Root Context File Lean
 
-The knowledge base relies on the root context file (`CLAUDE.md` / `AGENTS.md` / `AI-CONTEXT.md` — whichever this project uses) staying an **index and pointer**, not a dumping ground. Durable content belongs in `.kerby/knowledge/`; current state in `STATUS.md`; session history in `memory.log`. The root file should mostly *point* at those.
+The knowledge base relies on the root context file (`CLAUDE.md` / `AGENTS.md` / `AI-CONTEXT.md` — whichever this project uses) staying an **index and pointer**, not a dumping ground. Durable content belongs in `.kerby/knowledge/`; current state in `STATUS.md`; history in the log. The root file should mostly *point* at those.
 
 It still drifts upward over time — dated "Session Notes" sections, completed-work blurbs, and one-off decisions accrete. Unlike the index (≤100 lines) and entries (50–200 lines), nothing here caps the root file, so it silently inflates the input-token cost of **every** session.
 

@@ -49,7 +49,7 @@ coverage check keeps the two from drifting (Phase 2 acceptance).
 | § 3 Route to Workflow + high-stakes override | task-type routing table, high-stakes globs | code | ↑ same body; globs backed by `high-stakes-routing` check (partial) | Routing targets are domain facts (D14) |
 | § 4 Plan Gate | plan threshold, ≥7 approval stop, Expected Outcomes | core (text in place) | ↑ same body | Gate mechanics; parity-checked constants (`check-plan-gate-parity.sh`) |
 | § 4 Branching | protected branches, worktree gate | code | ↑ same body; backed by `protected-branch-commit` + `destructive-git` checks | |
-| § 4 Commit Discipline | commit-per-piece, type required, memory.log format | code | ↑ same body | memory.log *format* is core state-preservation; the discipline is code |
+| § 4 Commit Discipline | commit-per-piece, type required, one log entry per change | code | ↑ same body | the entry *format* (`communication.md` § Session Logging) is core state-preservation; the discipline is code |
 | § 4 Verification | no claims without fresh evidence + gate command | code | ↑ same body; detail = `verification-before-completion` check | Domain-blind kernel extracted to base `iron-law-claims` |
 | § 4 Diagnosis | evidence-before-fix, escape valve | code | ↑ same body | Generalizes debugging Iron Law; coding-shaped |
 | § 4 Resource Cleanup | kill spawned processes, disclosed leave-running | code | ↑ same body | |
@@ -121,7 +121,7 @@ get explicit human approval**. Prose, behavioral, `block`, `floor=true`, low.
 | `pre-commit-check.sh` | split | enforcer of base `secrets-staged` (hard, floor) AND code `hollow-test-heuristic` (partial, warn, gap named) | Same script backs a base check and a code check — allowed; enforcer is a path, not an identity |
 | `warn-env-read.sh` | code | enforcer of `env-read-warning` (partial, warn, gap: "Bash cat .env not caught") | |
 | `route-high-stakes.sh` | code | enforcer of `high-stakes-routing` (partial, warn, gap: prose-only traffic-shaping category) | |
-| `session-start-context.sh` | **core** | not a check — state preservation (injects `.ai/STATUS.md` + memory.log with `DATA>` framing) | Registered by `install` as engine machinery, exactly as today |
+| `session-start-context.sh` | **core** | not a check — state preservation (injects `.kerby/STATUS.md` + the log — `.kerby/memory/` entries, or an old `memory.log` — with `DATA>` framing) | Registered by `install` as engine machinery, exactly as today |
 | `knowledge-bootstrap.sh` | **core** | not a check — scaffolds/reindexes `.ai/knowledge/` | ↑ |
 | `context-bootstrap.sh` | **core** | not a check — scaffolds `CONTEXT.md` | ↑ |
 | `knowledge-reindex.sh` | **core** | manual git-side maintenance utility | ↑ |
@@ -138,7 +138,7 @@ registration state (D3/D4) instead of prose assertions.
 | `SKILL.md` sub-command flows (`load`/`reload`/`status`/`install`/`uninstall`/`prepare`/`audit`) | `load`/`reload`/`status` rewritten in Phase 3 to run through manifests; the rest untouched |
 | `scripts/check-skill-compat.py`; `skills/kerby/rulebooks/swe/scripts/check-plan-gate-parity.sh` (relocated under the swe rulebook in v9.5.1 — it checks swe's own plan-gate constants, so it travels with the rulebook, not the repo) | validator ships in the skill bundle at `resources/scripts/validate-rulebook.py` (repo `scripts/` does not travel with the plugin), tested by repo-level `scripts/validate-rulebook.test.sh` |
 | `templates/*` (6), `agent-context.schema.yaml`, `scripts/validate-agent-context.ts` | project-scaffolding machinery |
-| `.ai/` conventions (memory.log, STATUS.md, knowledge/, BLOCKERS.md) | state preservation |
+| `.kerby/` conventions (memory/ or an old memory.log, STATUS.md, knowledge/, BLOCKERS.md) | state preservation |
 | `assets/*.svg`, README, CLAUDE.md, VOICE.md | docs/meta |
 | **NEW:** `rulebooks.lock` (JSON, consuming-project root) | D17 pin + hash entries; §6 of the handoff |
 
@@ -196,7 +196,7 @@ unit; per-section split is ring-fenced out.
 | `working-patterns.md` (379) | code | no | Straddles heavily. Future base candidates flagged: Task Approach 1–8, Anti-Rationalization, Pushback Protocol, Source-Driven Claims, Think-in-Code. Complexity-routing section is core-owned text in place |
 | `debugging.md` (104) | code | no | Iron Law origin ("no fixes without root cause"); coding-shaped (breakpoints, tests). Domain-blind kernel already lands in base via `iron-law-claims` |
 | `error-handling.md` (283) | code | no | Retry budgets (build 5 / test 3 / lint 5 → BLOCKED). Never-Leave-Broken is a future base candidate. `.ai/BLOCKERS.md` format is core state |
-| `communication.md` (182) | code | no | Conventional commits, PR shape. memory.log / STATUS.md / knowledge formats inside it are core state-preservation specs |
+| `communication.md` (182) | code | no | Conventional commits, PR shape. log-entry / STATUS.md / knowledge formats inside it are core state-preservation specs |
 | `git-worktrees.md` (149) | code | no | Worktree tactics; gate itself lives in BOOTSTRAP § 4 |
 | `environment-safety.md` (61) | code | no | Core rule + detection are near-domain-blind (future base candidate); the 9-category matrix is code |
 | `sub-agent-delegation.md` (170) | code | no | Delegation methodology; tier/model pinning mechanics are core-owned text in place |

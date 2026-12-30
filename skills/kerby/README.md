@@ -86,6 +86,7 @@ Slash command (recommended — unambiguous):
 /kerby swe prepare:knowledge  # prepare + force the .kerby/knowledge candidate pass
 /kerby swe audit    # conformance audit → HTML report (incremental)
 /kerby swe audit --full security  # whole-repo, security dimension only
+/kerby swe migrate-log  # move an old .kerby/memory.log into one file per entry
 ```
 
 If no other installed plugin defines a `kerby` skill, the short form `/kerby` also resolves. The namespaced form is always unambiguous and recommended. Rulebook commands (`prepare`, `audit` — provided by the `swe` rulebook) are shown in their qualified `kerby <rulebook> <command>` form; the bare form (`/kerby audit`) also works while exactly one loaded rulebook provides that command (inference).
@@ -166,7 +167,7 @@ If accepted, the skill:
    | `optional` | `PreToolUse` | `"Bash"` | `hollow-test-check.sh` | `rulebooks/swe/hooks/` | swe's self-contained soft check (v9.3): flag hollow tests + remind to run the gates at commit — a *separate* `Bash` entry from base's scan, disablable via `CODING_RULES_HOOK_DISABLED=hollow-test-check` |
    | `optional` | `PreToolUse` | `"Read"` | `warn-env-read.sh` | `rulebooks/swe/hooks/` | Soft-remind when reading `.env` files (env-var disablable) |
    | `optional` | `PreToolUse` | `"Edit\|Write"` | `route-high-stakes.sh` | `rulebooks/swe/hooks/` | Remind when editing a §3 high-stakes path — advisory routing, not a block |
-   | `optional` | `SessionStart` | `""` | `session-start-context.sh` | `resources/hooks/` | Inject `.kerby/STATUS.md` head + recent `.kerby/memory.log` so the agent resumes with state |
+   | `optional` | `SessionStart` | `""` | `session-start-context.sh` | `resources/hooks/` | Inject `.kerby/STATUS.md` head + the newest log entries (`.kerby/memory/`, or an older `.kerby/memory.log`) so the agent resumes with state |
    | `optional` | `SessionStart` | `""` | `knowledge-bootstrap.sh` | `resources/hooks/` | Scaffold `.kerby/knowledge/KNOWLEDGE.md` if missing; reindex AUTO-INDEX block; flag entries older than 180 days |
    | `optional` | `SessionStart` | `""` | `context-bootstrap.sh` | `resources/hooks/` | Scaffold `CONTEXT.md` (project domain glossary) if no glossary exists (`CONTEXT.md`, `GLOSSARY.md` or `GLOSSARY-MAP.md`); never overwrites |
 

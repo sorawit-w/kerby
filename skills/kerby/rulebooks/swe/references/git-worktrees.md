@@ -89,7 +89,7 @@ After work is complete:
 |---------|--------|
 | Merged locally | `git worktree remove .worktrees/<name>` |
 | PR opened | Keep worktree until PR merged; then `git worktree remove .worktrees/<name>` |
-| Preserve for later | Keep worktree, note reason/branch in `.kerby/memory.log` |
+| Preserve for later | Keep worktree, note reason/branch in the log entry |
 | Explicit discard | `git worktree remove --force .worktrees/<name>`, then `git branch -D <branch>` if the branch itself is discarded (requires intent; git refuses to delete a branch still checked out anywhere) |
 
 **Before discarding:** Verify with `git branch -v` that all work is pushed or committed to a safe location.
