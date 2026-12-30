@@ -28,7 +28,7 @@ ship *unverified* only when explicitly labeled and acknowledged.)
 | `evaluator-gate-on-final-text` | prose | a fresh evaluator pass against the exact shipped text; edits re-open the gate; a clean score is necessary, not sufficient |
 | `degrade-loudly-when-evaluator-missing` | prose | verifier absent → say so, label unverified, stop for acknowledgment — BLOCKED, never PASS |
 | `classify-then-escalate` | prose | classify the failure layer (skill text / rubric / brief / fixture) before rewriting; same failure class twice → escalate, not another patch |
-| `record-evaluator-evidence` | prose | every verdict recorded with date + evaluated SHA, so "fresh pass on exact text" stays checkable |
+| `record-evaluator-evidence` | prose | every verdict recorded with date + the tree hash of the evaluated text, so "fresh pass on exact text" stays checkable |
 
 All four are prose, `behavioral` — no hook can see whether an audit ran; the
 agent applies them by judgment, and `base`'s floor (merged first, as always)

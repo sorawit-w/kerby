@@ -11,11 +11,12 @@ a session boundary.
 ## Which identifier — the tree hash
 
 Name the **tree hash** of the evaluated folder: `git rev-parse HEAD:<folder>`,
-or `git write-tree --prefix=<folder>/` for text that is staged but not
-committed yet. It exists at record time and still names the same text after a
-squash merge. A commit SHA does neither. If that folder also holds `.kerby/` (a
-skill at the repository root), committing the log entry would change its hash:
-name the hash of `SKILL.md` and of each evaluated subfolder instead.
+or `git write-tree --prefix=<folder>/` for text that is staged but not committed
+yet. It exists at record time and still names the same text after a squash
+merge. A commit SHA does neither. If that folder also holds `.kerby/` (a skill
+at the repository root), committing the log entry would change its hash: name
+the hash of `SKILL.md` (`git rev-parse HEAD:SKILL.md`, or `git rev-parse
+:SKILL.md` when it is staged) and of each evaluated subfolder instead.
 
 The same identifier goes in every durable home: the PR body (preferred), the
 log entry, the commit message. For a multi-file skill change, it covers the
