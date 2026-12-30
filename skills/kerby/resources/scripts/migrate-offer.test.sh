@@ -38,6 +38,10 @@ touch "$TMP/a/.kerby/memory/2026-08/Notes.md"; save "$TMP/a"; says "a folder wit
 repo "$TMP/both"; mkdir -p "$TMP/both/.kerby/memory/2026-08"; echo x > "$TMP/both/.kerby/memory/2026-08/2026-08-02T1000Z-new.md"; save "$TMP/both"
 says "both layouts present" "$TMP/both" skip
 rm "$TMP/both/.kerby/memory.log"; save "$TMP/both"; says "already migrated" "$TMP/both" skip
+repo "$TMP/linked"; mkdir -p "$TMP/linked/.kerby/memory/2026-08"; ln -s ../../../a "$TMP/linked/.kerby/memory/2026-08/2026-08-02T1000Z-linked.md"
+echo x > "$TMP/linked/a"; save "$TMP/linked";      says "a linked entry is no entry" "$TMP/linked" ask
+repo "$TMP/month"; mkdir -p "$TMP/month/real" "$TMP/month/.kerby/memory"; echo x > "$TMP/month/real/2026-08-02T1000Z-x.md"
+ln -s ../../real "$TMP/month/.kerby/memory/2026-08"; save "$TMP/month"; says "a linked month folder holds no entries" "$TMP/month" ask
 mkdir -p "$TMP/none";                              says "no log at all" "$TMP/none" skip
 repo "$TMP/empty"; : > "$TMP/empty/.kerby/memory.log"; save "$TMP/empty"; says "an empty memory.log" "$TMP/empty" skip
 repo "$TMP/link"; mv "$TMP/link/.kerby/memory.log" "$TMP/link/real"; ln -s ../real "$TMP/link/.kerby/memory.log"; save "$TMP/link"; says "a linked memory.log" "$TMP/link" skip

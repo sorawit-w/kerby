@@ -37,8 +37,9 @@ esac
 [[ -z "${CI:-}" ]] || { echo "skip — CI, nobody can answer"; exit 0; }
 [[ -s .kerby/memory.log ]] || { echo "skip — no .kerby/memory.log"; exit 0; }
 ENTRY_NAME='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z-[a-z0-9]+(-[a-z0-9]+)*\.md$'
+# Links do not count, as in the hook that lists the entries.
 for f in .kerby/memory/[0-9][0-9][0-9][0-9]-[0-9][0-9]/*.md; do
-  [[ -f "$f" && "${f##*/}" =~ $ENTRY_NAME ]] && { echo "skip — .kerby/memory/ already holds entries"; exit 0; }
+  [[ -f "$f" && ! -L "$f" && ! -L "${f%/*}" && "${f##*/}" =~ $ENTRY_NAME ]] && { echo "skip — .kerby/memory/ already holds entries"; exit 0; }
 done
 grep -aqFx -- "$KEY" "$SAVED" 2>/dev/null && { echo "skip — the answer was no"; exit 0; }
 why=$(bash "$(dirname "${BASH_SOURCE[0]}")/migrate-log.sh" --check 2>&1) || { echo "skip — ${why%%$'\n'*}"; exit 0; }

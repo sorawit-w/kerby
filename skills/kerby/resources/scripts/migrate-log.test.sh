@@ -140,6 +140,8 @@ base; git rm -q --cached .kerby/memory.log; printf '*.log\n' > .gitignore; commi
 base; echo '{}' > $LOCK; echo x > .kerby/other;               stops "the untracked lock and another file" 'other'
 base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; echo '{ }' > $LOCK; stops "a tracked and changed lock" 'rulebooks.lock'
 base; echo '{}' > $LOCK; git add $LOCK;                       stops "a staged new lock" 'rulebooks.lock'
+base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; git rm -q $LOCK; stops "a staged deletion of a lock" 'rulebooks.lock'
+base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; git rm -q --cached $LOCK; stops "a staged deletion of a lock that is still on disk" 'rulebooks.lock'
 base; before=$(state); run --check
 [[ $RC -eq 0 && -z "$OUT" && "$(state)" == "$before" ]] && pass "--check passes silently and changes nothing" || fail "--check: rc=$RC $OUT"
 base; echo x > stray.txt; run --check; [[ $RC -eq 1 ]] && echo "$OUT" | grep -q 'not clean' && pass "--check stops where a run would" || fail "--check on a dirty tree: rc=$RC $OUT"

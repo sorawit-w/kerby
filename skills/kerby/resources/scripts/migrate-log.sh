@@ -127,9 +127,11 @@ git rev-parse --verify -q HEAD >/dev/null 2>&1 || stop "this is not a git reposi
 [[ -L .kerby || -L "$LOG" ]] && stop "$LOG is a symbolic link, or .kerby is."
 [[ -f "$LOG" ]] || stop "No $LOG here. Run this from the directory that holds .kerby/."
 # `kerby load` writes this file. While it is untracked it is local to this machine and says
-# nothing about the log; a tracked one that changed still counts.
+# nothing about the log; a tracked one that changed, or whose deletion is staged,
+# still counts.
 LOCK=.kerby/rulebooks.lock
-SKIP=(); git ls-files --error-unmatch "$LOCK" >/dev/null 2>&1 || SKIP=(":(exclude)$LOCK")
+SKIP=()
+git ls-files --error-unmatch "$LOCK" >/dev/null 2>&1 || git cat-file -e "HEAD:./$LOCK" 2>/dev/null || SKIP=(":(exclude)$LOCK")
 dirty=$(git status --porcelain --untracked-files=all -- :/ ${SKIP[@]+"${SKIP[@]}"}) || stop "git status failed."
 [[ -z "$dirty" ]] || stop "the working tree is not clean. Commit or remove these first:
 $(printf '%s\n' "$dirty" | sed -n '1,10p')"
