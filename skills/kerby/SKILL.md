@@ -216,7 +216,7 @@ Load the kerby into the current session.
 
 8. **Offer to move an old log.** Only when `load` itself was invoked (not `reload`, not a load that another command runs) and a person can answer; headless, skip this step. From the project root, run `bash <install-root>/resources/scripts/migrate-offer.sh`. On `ask`, end the confirmation with one question — `This project keeps its log in one .kerby/memory.log. Move it to one file per entry with kerby migrate-log? Everyone who works in this repository needs an updated kerby first. [y/n]` — and never hold the user's own task for the answer. On anything else, say nothing.
    - **Yes** → run § `migrate-log` from its start, its own report and question included. This yes is not consent to change files.
-   - **No, or not now** → run the same script with `--decline`. It saves the answer for this project on this machine, never in the repository, and does not affect a direct `kerby migrate-log`.
+   - **No, or not now** → run the same script with `--decline`. It saves the answer for this project on this machine, never in the repository, and does not affect a direct `kerby migrate-log`. Then say in one sentence that `load` will not ask again here and that `kerby migrate-log` still works.
    - **Unclear, or no answer** → save nothing, change nothing, go on.
 
 ---
@@ -865,7 +865,7 @@ If `y`:
 
    > Phase 2: removed `<N>` hook entries from `<settings-path>`. Skipped (user declined or no match): `<list>`.
 
-   On a **bare** `uninstall` only, after the settings write, ask once: `Also delete ~/.claude/kerby/bin/hook, ~/.claude/kerby/install-root and ~/.claude/kerby/migrate-log-declined? [y/n]` — say in the prompt that other projects' settings files **and git pre-commit hooks** may still reference the launcher, and leave all of them in place on `n`. A scoped `uninstall <rulebook>` never offers this.
+   On a **bare** `uninstall` only, after the settings write, ask once: `Also delete ~/.claude/kerby/bin/hook and ~/.claude/kerby/install-root? [y/n]` — say in the prompt that other projects' settings files **and git pre-commit hooks** may still reference the launcher, and leave both in place on `n`. A scoped `uninstall <rulebook>` never offers this.
 
 ### Git `pre-commit` hook
 
@@ -879,6 +879,10 @@ A bare `uninstall` removes the whole file. A scoped `uninstall <rulebook>` touch
 ### Lock-hygiene `.gitignore` entry
 
 After the phases — reached on **every** uninstall path, including a `n` to hook cleanup: if the project's `.gitignore` contains the **exact block `install` writes** — the marker comment (`# kerby project-state pin (machine-local) — written by \`kerby install\``) with the `.kerby/rulebooks.lock` line directly beneath it — show those two lines as a removal diff and ask once: `Remove kerby's .gitignore entry? [y/n]`. Only that exact marker block is ever removed. A hand-written or covering entry (a bare `.kerby/rulebooks.lock` without the marker, a wholesale `.kerby/` pattern) is left untouched and reported — same doctrine as hand-written hooks below.
+
+### Saved answers about the log
+
+On every **bare** `uninstall`, hook cleanup declined or not: if `~/.claude/kerby/migrate-log-declined` exists, ask `Also delete ~/.claude/kerby/migrate-log-declined, the projects on this machine that said no to moving their log? [y/n]`.
 
 ### Important — uninstall does NOT touch:
 

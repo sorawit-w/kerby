@@ -129,6 +129,20 @@ pattern=$(echo "$OUT" | sed -n 's/.*first add \([^ ]*\) to .*/\1/p'); file=$(ech
 # 4. Every stop, and nothing changes.
 base() { repo; rec 2026-08-01T10:00:00Z "First change" > .kerby/memory.log; commit 2026-08-02T00:00:00Z init; }
 base; echo x > stray.txt;                                     stops "a dirty working tree" 'not clean'
+# One untracked path does not count: the lock that `load` writes. It says nothing about the log.
+LOCK=.kerby/rulebooks.lock
+base; echo '{}' > $LOCK; run --apply
+[[ $RC -eq 0 && ! -e .kerby/memory.log && -f $LOCK ]] && pass "an untracked rulebooks.lock does not stop it" || fail "untracked lock: rc=$RC $OUT"
+base; mkdir -p pkg; git mv .kerby pkg/.kerby; commit 2026-08-02T00:00:00Z m; cd pkg || exit 1; echo '{}' > $LOCK; run --apply
+[[ $RC -eq 0 ]] && pass "nor in a subfolder" || fail "untracked lock in a subfolder: rc=$RC $OUT"
+base; git rm -q --cached .kerby/memory.log; printf '*.log\n' > .gitignore; commit 2026-08-02T00:00:00Z g; echo '{}' > $LOCK; run --apply
+[[ $RC -eq 0 ]] && pass "nor beside an ignored log" || fail "untracked lock beside an ignored log: rc=$RC $OUT"
+base; echo '{}' > $LOCK; echo x > .kerby/other;               stops "the untracked lock and another file" 'other'
+base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; echo '{ }' > $LOCK; stops "a tracked and changed lock" 'rulebooks.lock'
+base; echo '{}' > $LOCK; git add $LOCK;                       stops "a staged new lock" 'rulebooks.lock'
+base; before=$(state); run --check
+[[ $RC -eq 0 && -z "$OUT" && "$(state)" == "$before" ]] && pass "--check passes silently and changes nothing" || fail "--check: rc=$RC $OUT"
+base; echo x > stray.txt; run --check; [[ $RC -eq 1 ]] && echo "$OUT" | grep -q 'not clean' && pass "--check stops where a run would" || fail "--check on a dirty tree: rc=$RC $OUT"
 base; printf '<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> other\n' >> .kerby/memory.log; commit 2026-08-02T00:00:00Z c; stops "conflict markers" 'conflict marker'
 base; mkdir -p .kerby/memory/2026-08; echo mine > .kerby/memory/2026-08/2026-08-01T1000Z-first-change.md; commit 2026-08-02T00:00:00Z e; stops "a file with the same name" '2026-08-01T1000Z-first-change.md'
 base; mkdir -p "$TMP/away$N"; ln -s "$TMP/away$N" .kerby/memory; commit 2026-08-02T00:00:00Z l; stops "a linked memory folder" 'symbolic link'

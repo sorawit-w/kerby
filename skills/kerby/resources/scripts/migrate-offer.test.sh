@@ -20,7 +20,8 @@ export HOME="$TMP/home"; mkdir "$HOME"
 SAVED="$HOME/.claude/kerby/migrate-log-declined"
 
 old() { mkdir -p "$1/.kerby"; printf '[2026-08-01T10:00:00Z]\nTask: x\n' > "$1/.kerby/memory.log"; }
-repo() { old "$1"; git -C "$1" init -q -b main; git -C "$1" add -A; git -C "$1" commit -qm init; }
+save() { git -C "$1" add -A && git -C "$1" commit -qm x; }
+repo() { old "$1"; git -C "$1" init -q -b main; save "$1"; }
 # $1 = the case, $2 = folder, $3 = wanted first word; more args go to the script
 says() {
   local what=$1 dir=$2 want=$3 out rc; shift 3
@@ -33,13 +34,13 @@ says() {
 repo "$TMP/a";                                     says "only memory.log" "$TMP/a" ask
 [[ ! -e "$HOME/.claude" ]] && pass "asking saves nothing" || fail "a check wrote $(find "$HOME" -type f)"
 mkdir -p "$TMP/a/.kerby/memory/2026-08";           says "an empty folder beside it" "$TMP/a" ask
-touch "$TMP/a/.kerby/memory/2026-08/Notes.md";     says "a folder with no valid entry" "$TMP/a" ask
-repo "$TMP/both"; mkdir -p "$TMP/both/.kerby/memory/2026-08"; echo x > "$TMP/both/.kerby/memory/2026-08/2026-08-02T1000Z-new.md"
+touch "$TMP/a/.kerby/memory/2026-08/Notes.md"; save "$TMP/a"; says "a folder with no valid entry" "$TMP/a" ask
+repo "$TMP/both"; mkdir -p "$TMP/both/.kerby/memory/2026-08"; echo x > "$TMP/both/.kerby/memory/2026-08/2026-08-02T1000Z-new.md"; save "$TMP/both"
 says "both layouts present" "$TMP/both" skip
-rm "$TMP/both/.kerby/memory.log";                  says "already migrated" "$TMP/both" skip
+rm "$TMP/both/.kerby/memory.log"; save "$TMP/both"; says "already migrated" "$TMP/both" skip
 mkdir -p "$TMP/none";                              says "no log at all" "$TMP/none" skip
-mkdir -p "$TMP/empty/.kerby"; : > "$TMP/empty/.kerby/memory.log"; says "an empty memory.log" "$TMP/empty" skip
-mkdir -p "$TMP/link/.kerby"; ln -s "$TMP/a/.kerby/memory.log" "$TMP/link/.kerby/memory.log"; says "a linked memory.log" "$TMP/link" skip
+repo "$TMP/empty"; : > "$TMP/empty/.kerby/memory.log"; save "$TMP/empty"; says "an empty memory.log" "$TMP/empty" skip
+repo "$TMP/link"; mv "$TMP/link/.kerby/memory.log" "$TMP/link/real"; ln -s ../real "$TMP/link/.kerby/memory.log"; save "$TMP/link"; says "a linked memory.log" "$TMP/link" skip
 out=$(cd "$TMP/a" && CI=true bash "$OFFER"); [[ "$out" == skip* ]] && pass "CI → skip" || fail "CI: $out"
 
 # 2. A saved "no": this project, every worktree of the clone, and nothing else.
@@ -49,15 +50,20 @@ says "after a no" "$TMP/a" skip
 says "another project after that no" "$TMP/b" ask
 git -C "$TMP/a" worktree add -q "$TMP/a-tree" -b other; says "a second worktree of the same clone" "$TMP/a-tree" skip
 git clone -q "$TMP/a" "$TMP/a-clone";              says "a second clone" "$TMP/a-clone" ask
-old "$TMP/a/pkg/app";                              says "a second .kerby/ in a subfolder of that clone" "$TMP/a/pkg/app" ask
+old "$TMP/a/pkg/app"; save "$TMP/a";               says "a second .kerby/ in a subfolder of that clone" "$TMP/a/pkg/app" ask
 says "saving the same no again" "$TMP/a" saved --decline
 [[ $(wc -l < "$SAVED") -eq 1 ]] && pass "a repeated no is saved once" || fail "saved file: $(cat "$SAVED")"
 git -C "$TMP/a" status --porcelain | grep -q declined && fail "the answer reached the repository" || pass "nothing is stored in the repository"
 
-# 3. Outside git the folder itself is the key.
-old "$TMP/plain dir"; says "outside git" "$TMP/plain dir" ask
-says "saving a no outside git" "$TMP/plain dir" saved --decline
-ln -s "$TMP/plain dir" "$TMP/alias";               says "the same folder through a link" "$TMP/alias" skip
+# 3. No offer when `migrate-log` would stop at its first checks: a yes would lead nowhere.
+old "$TMP/plain dir";                              says "outside git" "$TMP/plain dir" skip
+says "a no outside git" "$TMP/plain dir" "not" --decline
+old "$TMP/new"; git -C "$TMP/new" init -q;         says "no commit yet" "$TMP/new" skip
+repo "$TMP/c"; echo x > "$TMP/c/stray";            says "an untracked file" "$TMP/c" skip
+rm "$TMP/c/stray"; echo x >> "$TMP/c/.kerby/memory.log"; says "a changed file" "$TMP/c" skip
+save "$TMP/c"; echo '{}' > "$TMP/c/.kerby/rulebooks.lock"; says "only the lock that load wrote is untracked" "$TMP/c" ask
+echo x > "$TMP/c/stray";                           says "that lock and another file" "$TMP/c" skip
+rm "$TMP/c/stray"; save "$TMP/c"; echo '{ }' > "$TMP/c/.kerby/rulebooks.lock"; says "a tracked and changed lock" "$TMP/c" skip
 
 # 4. A damaged or unreadable file means "not answered", and never stops anything.
 printf '\000\377\376garbage' > "$SAVED";           says "a damaged file" "$TMP/a" ask
