@@ -59,7 +59,8 @@ can be in the main checkout. So the three SessionStart hooks below first find th
 When the folder in use is not the one where the hook process began, or not the start folder,
 one `DATA>` line names it. A session that was started in a subfolder uses that subfolder as its
 project folder, so it does not find a lock in the repository root. After `/cd` to another
-project, `STATUS.md` and the log are still those of the project where the session started.
+project the hook process begins in the new project, so the rules of both projects come back, but
+`STATUS.md` and the log are still those of the project where the session started.
 
 What git does not carry into a new worktree:
 
