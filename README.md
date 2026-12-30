@@ -217,7 +217,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.16.0` — swe 2.27.0: the log is one file per change under `.kerby/memory/`, so branches stop conflicting at the end of one file; session start lists the ten newest, and `kerby swe migrate-log` moves an old `memory.log`.
+Current release: `10.17.0` — swe 2.28.0: `kerby swe compact-status` cuts a long `.kerby/STATUS.md` to the current position and accounts for every line it removes; session start says when that file is over 8,000 bytes.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

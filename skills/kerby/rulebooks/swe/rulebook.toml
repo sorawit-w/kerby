@@ -6,7 +6,7 @@
 # uniform confinement, no builtin exemption.
 # Contract: docs/rulebook-contract.md (contract 2).
 id = "swe"
-version = "2.27.0"
+version = "2.28.0"
 contract = 2
 accepts = ["git_change"]
 extends = ["base"]
@@ -222,3 +222,8 @@ description = "Onboard an existing repo: populate kerby's context artifacts from
 name = "migrate-log"
 body = "commands/migrate-log.md"
 description = "Move an old .kerby/memory.log into one file per entry under .kerby/memory/; reports first, changes files only on a yes."
+
+[[command]]
+name = "compact-status"
+body = "commands/compact-status.md"
+description = "Rewrite a long .kerby/STATUS.md to the current position; lists every removed line with a reason, writes only on a yes."

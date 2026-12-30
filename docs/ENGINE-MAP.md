@@ -121,7 +121,7 @@ get explicit human approval**. Prose, behavioral, `block`, `floor=true`, low.
 | `pre-commit-check.sh` | split | enforcer of base `secrets-staged` (hard, floor) AND code `hollow-test-heuristic` (partial, warn, gap named) | Same script backs a base check and a code check — allowed; enforcer is a path, not an identity |
 | `warn-env-read.sh` | code | enforcer of `env-read-warning` (partial, warn, gap: "Bash cat .env not caught") | |
 | `route-high-stakes.sh` | code | enforcer of `high-stakes-routing` (partial, warn, gap: prose-only traffic-shaping category) | |
-| `session-start-context.sh` | **core** | not a check — state preservation (injects `.kerby/STATUS.md` + the log — `.kerby/memory/` entries, or an old `memory.log` — with `DATA>` framing) | Registered by `install` as engine machinery, exactly as today |
+| `session-start-context.sh` | **core** | not a check — state preservation (injects `.kerby/STATUS.md`, with a hint when it is over 8,000 bytes, + the log — `.kerby/memory/` entries, or an old `memory.log` — with `DATA>` framing) | Registered by `install` as engine machinery, exactly as today |
 | `knowledge-bootstrap.sh` | **core** | not a check — scaffolds/reindexes `.ai/knowledge/` | ↑ |
 | `context-bootstrap.sh` | **core** | not a check — scaffolds `CONTEXT.md` | ↑ |
 | `knowledge-reindex.sh` | **core** | manual git-side maintenance utility | ↑ |

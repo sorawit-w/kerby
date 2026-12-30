@@ -87,10 +87,12 @@ also works while only one loaded rulebook provides the command — inference):
 | `kerby swe prepare` | Onboard an **existing repo**: populate (and refresh) the artifacts BOOTSTRAP reads at session start — `agent-context.yaml`, `CONTEXT.md`, `.kerby/knowledge/`, `.kerby/STATUS.md`, a first log entry — from your real code and git history. Tiered by inferability; **diff-and-confirm on every write**; refresh never clobbers human-curated content. The existing-code counterpart to greenfield `new-project` setup. The `.kerby/knowledge/` candidate pass auto-runs on first onboarding and is opt-in once entries exist — force it with `kerby swe prepare:knowledge` (or "force the knowledge pass"). |
 | `kerby swe audit` | **Read-only** static conformance audit of a real-coding project against the *current* rule corpus → self-contained HTML report under `.kerby/audits/` (git-excluded). `audit [--full] [<dimension> ...]` — incremental by default, dimensions `security`/`quality`/`data`/`git-hygiene`/`docs`; `--sast` adds the pinned deterministic scan layer. Derived + classifier-anchored: only checks rules that leave durable artifacts, names what it can't statically see in a coverage banner. Never edits/commits/merges. NOT a bug review (`/code-review`) or a SKILL.md audit (`skill-evaluator`); redirects to the latter on a skill repo. |
 | `kerby swe migrate-log` | Move an old `.kerby/memory.log` into **one file per entry** under `.kerby/memory/`, so branches stop conflicting at the end of one file. A script does it: the first run only reports, and it stops when a fetched branch has entries that `HEAD` lacks. The log is deleted only after the new files are proven equal to it byte for byte. Never commits. |
+| `kerby swe compact-status` | Rewrite a `.kerby/STATUS.md` that has grown long, so that it holds **only the current position**. Every removed line is listed with one reason, and lasting decisions and open work get a proposed new home. A blocker or a question for a human goes only when you say so. Shows the new file and the diff, writes on a yes, never commits. |
 
 `prepare` and `audit` are idempotent — `prepare` re-derives only agent-owned content and is a diffs-only
 near-no-op on an already-onboarded repo; `audit` writes a timestamped report and never
-mutates the repo. `migrate-log` runs once per repo.
+mutates the repo. `migrate-log` runs once per repo; `compact-status` changes nothing in a file that is
+already short.
 
 ## Layout
 

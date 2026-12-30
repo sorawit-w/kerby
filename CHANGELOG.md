@@ -3,6 +3,17 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.17.0] — 2026-12-30
+
+**swe 2.28.0 — a status file that grew into a history book gets cut back to the current position.** Every session is told to read `.kerby/STATUS.md`. Three real ones had reached about 28,000, 21,000 and 8,000 tokens, most of it finished work, and every session paid for it again. The rules already said position only. Nothing measured the file, and nobody deletes a thousand lines without knowing what is in them.
+
+- **New command `kerby swe compact-status`** (`rulebooks/swe/commands/compact-status.md`) — rewrites the file from current sources, by the rules in `references/communication.md` § Status Tracking. Every removed line is listed with one reason: finished, history, false now, or moved. Lasting decisions and open work get a proposed new home. A blocker or a question for a human stays until the developer says it may go. It shows the new file and the diff, writes on a yes, and does not commit.
+- **A size hint at session start** (`resources/hooks/session-start-context.sh`) — one line with the size when `STATUS.md` is over 8,000 bytes. It suggests; it never cuts.
+- **`migrate-log` in a subfolder** — the advice to keep an ignored log private named a path that did not work when `.kerby/` is not at the repository root. It now carries the folder, and the test follows the advice word for word.
+- **The merged-entry check** (`communication.md` § Session Logging) allows an edit that the developer confirmed, which the rule above it already allowed.
+- **`skill-authoring` 1.2.2** — the README names the tree hash instead of a commit SHA, and `record-the-verdict` gives the command for a staged `SKILL.md` at the repository root.
+- **`protect-git.test.sh`** no longer depends on the branch of the checkout it runs from. It failed on `main`.
+
 ## [10.16.0] — 2026-12-25
 
 **swe 2.27.0 — one log entry per change, one file per entry.** Every branch appended to the end of `.kerby/memory.log`, so every branch fought over the same last line: in a team repository with two remotes, the file was in conflict in 31 of 38 conflicted merges. It was noisy too. This repository had 131 entries for 30 commits on `main`, about half of them review rounds, and session start spent about 1,065 tokens to show two of them. A log nobody can merge and nobody can scan is not evidence. It is a queue.

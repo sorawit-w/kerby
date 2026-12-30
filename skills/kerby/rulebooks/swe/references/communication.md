@@ -136,6 +136,8 @@ Only create `.kerby/BLOCKERS.md` when there is an actual blocker. Track using: p
 
 **Rewrite it by reading, not by recalling.** "Regenerate from current state" is two different acts, and only one of them is correct: open the sources and read them back, or type what you remember. The second is what fails. A file you wrote an hour ago feels known rather than lookup-able, so **a fact you authored yourself is exactly the one to re-read** — the § Accuracy rule ("if you have not read a file, do not reference its contents") covers your own prior output too, and that is the reading under which it is most often skipped.
 
+**A file that has grown long** is cut with the developer, not in passing: `kerby swe compact-status` accounts for every line it removes and asks first.
+
 ---
 
 ## Knowledge Base
