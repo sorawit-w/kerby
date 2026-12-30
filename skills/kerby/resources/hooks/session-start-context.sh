@@ -21,10 +21,9 @@ esac
 # `fork` inherits the parent's tool results and `resume` restores the transcript,
 # so only `compact` needs it. The read is guarded so a manual run with a terminal
 # on stdin does not block. No jq, no python: sed and awk only, like the rest.
-SRC=""
-if [[ ! -t 0 ]]; then
-  SRC=$(sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' | head -1)
-fi
+PAYLOAD=""
+[[ ! -t 0 ]] && PAYLOAD=$(cat 2>/dev/null)
+SRC=$(printf '%s\n' "$PAYLOAD" | sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' | head -1)
 
 # Engine heartbeat — the first line of every session in which this hook is
 # registered and enabled. Root is THIS script's own location (the copy
@@ -33,6 +32,12 @@ fi
 # reads only the pointer file, never KERBY_DIR, so neither does this check.
 # No jq, no python: it must run wherever sh runs.
 ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../.." >/dev/null 2>&1 && pwd -P )"
+# Then move to the session's checkout (session-checkout.sh says when and why).
+START_DIR="$PWD"
+if [[ -r "$ROOT/resources/scripts/session-checkout.sh" ]]; then
+  source "$ROOT/resources/scripts/session-checkout.sh"
+  enter_session_checkout "$PAYLOAD"
+fi
 VERSION="unknown"; [[ -r "$ROOT/VERSION" ]] && VERSION=$(tr -d '[:space:]' < "$ROOT/VERSION") && VERSION="${VERSION:-unknown}"
 LAUNCHER="${HOME:-}/.claude/kerby/bin/hook"
 if   [[ -z "${HOME:-}" ]]; then LSTATE="HOME unset — launcher state unknown"
@@ -149,6 +154,9 @@ print_rulebook() { # $1 = id; $2 = "implicit" for the floor, else the flattened 
 
 reinject_rules() {
   local lock=".kerby/rulebooks.lock" flat sel sel_list id
+  # The lock is normally git-ignored, so a new worktree has none. Without this the rules
+  # would not come back after a compaction there.
+  [[ -f "$lock" ]] || lock="$START_DIR/$lock"
   echo "=== kerby: context was compacted — rulebook text re-injected (install-trusted, from $ROOT) ==="
   if [[ ! -f "$lock" ]]; then
     echo "No .kerby/rulebooks.lock here — nothing to re-inject. Invoke the kerby skill (args: load) before the next edit."

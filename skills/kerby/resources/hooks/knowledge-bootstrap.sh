@@ -31,9 +31,23 @@ case ",${CODING_RULES_HOOK_DISABLED:-}," in
   *,knowledge-bootstrap,*) exit 0 ;;
 esac
 
+# Move to the session's checkout (session-checkout.sh says when and why). SCRIPT_DIR is
+# resolved first: BASH_SOURCE can be a relative path.
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+START_DIR="$PWD"
+PAYLOAD=""
+[[ ! -t 0 ]] && PAYLOAD=$(cat 2>/dev/null)
+if [[ -r "$SCRIPT_DIR/../scripts/session-checkout.sh" ]]; then
+  source "$SCRIPT_DIR/../scripts/session-checkout.sh"
+  enter_session_checkout "$PAYLOAD"
+fi
+
 # Opt-out check: knowledge.enabled: false in agent-context.yaml disables.
 # Default is enabled (any other value, or missing config, treated as on).
-if [[ -f "agent-context.yaml" ]]; then
+# An opt-out that git does not carry into a new worktree still counts.
+CONFIG="agent-context.yaml"
+[[ -f "$CONFIG" ]] || CONFIG="$START_DIR/agent-context.yaml"
+if [[ -f "$CONFIG" ]]; then
   # Find the `knowledge:` block, then within it look for `enabled: false`.
   # Tolerates indentation and surrounding whitespace.
   if awk '
@@ -41,13 +55,12 @@ if [[ -f "agent-context.yaml" ]]; then
     in_block && /^[^[:space:]]/ { in_block=0 }
     in_block && /^[[:space:]]+enabled:[[:space:]]*false[[:space:]]*$/ { found=1 }
     END { exit found ? 0 : 1 }
-  ' agent-context.yaml; then
+  ' "$CONFIG"; then
     exit 0
   fi
 fi
 
 # Resolve sibling paths. Prefer $KERBY_DIR; fall back to script-relative.
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 TEMPLATE=""
 REINDEX=""
 if [[ -n "${KERBY_DIR:-}" && -f "$KERBY_DIR/resources/templates/KNOWLEDGE.md.template" ]]; then

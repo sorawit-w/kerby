@@ -260,7 +260,7 @@ echo "$OUT_RJ" | grep -q 'No .kerby/rulebooks.lock here — nothing to re-inject
 # 11f. Delete-swe drill: an install copy that ships only base + skill-authoring,
 #      with a pin selecting swe → base prose, one "does not ship" nudge, exit 0.
 INST="$TMP/inst"; mkdir -p "$INST/resources/hooks" "$INST/rulebooks"
-cp "$HOOK" "$INST/resources/hooks/session-start-context.sh"
+cp "$HOOK" "$INST/resources/hooks/session-start-context.sh"   # no session-checkout.sh beside it: the hook then stays where it is
 cp -R "$ENGINE_ROOT/rulebooks/base" "$INST/rulebooks/base"
 cp -R "$ENGINE_ROOT/rulebooks/skill-authoring" "$INST/rulebooks/skill-authoring"
 cat > "$RJ_TMP/.kerby/rulebooks.lock" <<'EOF'
@@ -437,6 +437,50 @@ awk 'BEGIN { for (i = 0; i < 2700; i++) printf "ก" }' > "$SZ/.kerby/STATUS.md"
 rm "$SZ/.kerby/STATUS.md"
 (cd "$SZ" && HOME="$HOME_T" bash "$HOOK" </dev/null) | grep -q "$HINT" && fail "size hint without a STATUS.md" || pass "no STATUS.md → no size hint"
 rm -rf "$SZ"
+
+# 14. Which checkout (10.17.3). In a worktree session the harness can run the hook in
+#     the main checkout while the payload's .cwd is the worktree. The location rules
+#     themselves are tested in context-bootstrap.test.sh; here: what this hook reads.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+CO="$(cd "$(mktemp -d)" && pwd -P)"
+mkrepo() { # $1 = folder
+  mkdir -p "$1/sub"; touch "$1/sub/f"; git -C "$1" init -q; git -C "$1" add .; git -C "$1" commit -qm x
+}
+state() { mkdir -p "$1/.kerby"; printf 'state of %s\n' "$2" > "$1/.kerby/STATUS.md"; entry "$1" 2026-05 2026-05-01T0000Z-a.md "log of $2" DONE; }
+co() { # $1 = process folder, $2 = .cwd (no quotes or backslashes), $3 = source
+  printf '{"session_id":"x","cwd":"%s","source":"%s"}' "$2" "${3:-startup}" | ( cd "$1" && HOME="$HOME_T" bash "$HOOK" 2>"$CO/err" )
+}
+mkrepo "$CO/main"; git -C "$CO/main" worktree add -q -b wt "$CO/a wt"; mkrepo "$CO/other"
+state "$CO/main" main; state "$CO/a wt" worktree; state "$CO/other" other
+says() { # $1 = label, $2 = word whose state must be the only one shown, $3 = output
+  [[ "$(echo "$3" | grep -E '(state|log) of ')" == "$(printf 'DATA> state of %s\nDATA> 2026-05-01T0000Z-a.md | log of %s\nDATA> Task: log of %s' "$2" "$2" "$2")" && ! -s "$CO/err" ]] \
+    && pass "checkout: $1" || fail "checkout: $1: $(echo "$3" | grep -E '(state|log) of ') $(cat "$CO/err")"
+}
+says "process in main, .cwd is the worktree -> the worktree's state" worktree "$(co "$CO/main" "$CO/a wt")"
+says ".cwd is a subfolder of the worktree -> the worktree's state" worktree "$(co "$CO/main" "$CO/a wt/sub")"
+says ".cwd is a subfolder of the process checkout -> its state" main "$(co "$CO/main" "$CO/main/sub")"
+says ".cwd is another repository -> never that repository's state" main "$(co "$CO/main" "$CO/other")"
+# The lock is git-ignored, so a new worktree has none: the rules must still come back.
+lock_for() { mkdir -p "$1/.kerby"; printf '{ "selected": ["%s"], "rulebooks": [ { "id": "%s", "origin": "builtin" } ] }\n' "$2" "$2" > "$1/.kerby/rulebooks.lock"; }
+bodies() { echo "$1" | grep -oE '^--- (swe|skill-authoring): (BOOTSTRAP|rules/evaluator-gate)\.md ---$'; }
+lock_for "$CO/main" swe
+for c in "$CO/a wt" "$CO/a wt/sub"; do
+  OUT_CO=$(co "$CO/main" "$c" compact)
+  [[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && echo "$OUT_CO" | grep -q '^DATA> state of worktree$' \
+    && pass "checkout: compact, no lock in the worktree -> the process folder's lock, the worktree's state (${c##*/})" \
+    || fail "checkout: compact without a worktree lock: rules '$(bodies "$OUT_CO")' (${c##*/})"
+done
+lock_for "$CO/a wt" skill-authoring
+[[ "$(bodies "$(co "$CO/main" "$CO/a wt" compact)")" == "--- skill-authoring: rules/evaluator-gate.md ---" ]] \
+  && pass "checkout: compact, the worktree's own lock wins" || fail "checkout: the worktree's lock was not used"
+lock_for "$CO/other" skill-authoring
+[[ "$(bodies "$(co "$CO/main" "$CO/other" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
+  && pass "checkout: compact, another repository's lock is not read" || fail "checkout: another repository's lock was read"
+rm "$CO/main/.kerby/rulebooks.lock" "$CO/a wt/.kerby/rulebooks.lock"
+co "$CO/main" "$CO/a wt" compact | grep -q '^No .kerby/rulebooks.lock here' \
+  && pass "checkout: compact, no lock in either checkout -> the load nudge" || fail "checkout: no nudge without any lock"
+rm -rf "$CO"
 
 echo "---"
 if [[ "$FAILS" -eq 0 ]]; then
