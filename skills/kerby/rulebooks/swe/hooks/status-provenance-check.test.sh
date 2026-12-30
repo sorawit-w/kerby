@@ -140,6 +140,24 @@ for cmd in 'git log --grep commit' 'git log -1 --format=%s commit' 'echo "git co
 done
 rm -f "$REPO/.kerby/STATUS.md"
 
+# 11b. The payload's .cwd decides which repo is scanned, not the hook process's own
+#      directory (a worktree session can run the hook in the main checkout).
+want_cwd() { # $1=want rc  $2=label  $3=process dir  $4=.cwd (raw JSON value)  $5=hook path(optional)
+  local rc=0
+  ( cd "$3" && printf '{"cwd":%s,"tool_input":{"command":"git commit -m x"}}' "$4" | bash "${5:-$HOOK}" >/dev/null 2>&1 ) || rc=$?
+  [[ "$rc" -eq "$1" ]] && pass ".cwd: $2" || fail ".cwd: $2 (got $rc, want $1)"
+}
+OTHER_REPO="$TMP/other"; mkdir -p "$OTHER_REPO"; git -C "$OTHER_REPO" init -q
+stage "$DIRTY_PR"
+want_cwd 2 "bad STATUS.md in the command's checkout -> blocked" "$OTHER_REPO" "\"$REPO\""
+want_cwd 0 "bad STATUS.md only in the process directory -> allowed" "$REPO" "\"$OTHER_REPO\""
+for bad in null '""' "\"$TMP/gone\""; do
+  want_cwd 2 "$bad keeps the process directory" "$REPO" "$bad"
+done
+# The hook's own path may be relative: its guard must still be found after the move.
+want_cwd 2 "a relative hook path still finds its guard" "$SCRIPT_DIR" "\"$REPO\"" "./status-provenance-check.sh"
+git -C "$REPO" rm -q -f --cached .kerby/STATUS.md; rm -f "$REPO/.kerby/STATUS.md"
+
 # 12. --git-hook: a REAL git hook running REAL commits — decided by whether HEAD
 #     moved. GIT_CONFIG_GLOBAL=/dev/null keeps a developer's core.hooksPath from
 #     silently turning this section into a no-op (base's test explains why).

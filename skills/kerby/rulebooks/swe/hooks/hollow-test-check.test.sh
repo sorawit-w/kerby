@@ -189,6 +189,23 @@ printf '%s' "$CTX" | grep -q "HOLLOW-TEST CHECK" \
   && pass "BSD grep fires on t.Skip(/@Disabled/assert True (\\b-dependent markers)" \
   || fail "BSD grep should fire on \\b-dependent markers (ctx='$CTX')"
 
+# The payload's .cwd decides which index is read, not the hook process's own
+# directory (a worktree session can run the hook in the main checkout).
+cwd_ctx() { # $1=process dir  $2=.cwd (raw JSON value)
+  ( cd "$1" && printf '{"cwd":%s,"tool_input":{"command":"git commit -m x"}}' "$2" | bash "$HOOK" 2>/dev/null ) \
+    | jq -r '.hookSpecificOutput.additionalContext // empty'
+}
+OTHER_REPO="$TMP/other"; mkdir -p "$OTHER_REPO"; git -C "$OTHER_REPO" init -q
+reset_index; stage_test_focus
+[[ "$(cwd_ctx "$OTHER_REPO" "\"$REPO\"")" == *HOLLOW-TEST* ]] \
+  && pass ".cwd: the staged tests of the command's checkout are read" || fail ".cwd: read the process directory instead"
+[[ "$(cwd_ctx "$REPO" "\"$OTHER_REPO\"")" == *HOLLOW-TEST* ]] \
+  && fail ".cwd: warned about the process directory's tests" || pass ".cwd: the process directory's tests are not read"
+for bad in null '""' "\"$TMP/gone\""; do
+  [[ "$(cwd_ctx "$REPO" "$bad")" == *HOLLOW-TEST* ]] \
+    && pass ".cwd: $bad keeps the process directory" || fail ".cwd: $bad turned the check off"
+done
+
 # --- Summary -----------------------------------------------------------------
 echo "---"
 if [[ "$FAILS" -eq 0 ]]; then

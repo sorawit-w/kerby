@@ -42,6 +42,12 @@ if [[ -z "$CMD" ]]; then
   exit 0
 fi
 
+# The command runs in the payload's .cwd, which is not always this process's own
+# directory: in a worktree session the harness can run hooks in the main checkout.
+# No usable .cwd -> stay here.
+CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
+[[ -d "$CWD" ]] && cd -- "$CWD" >/dev/null 2>&1
+
 # Lowercase for case-insensitive matching.
 LC=$(echo "$CMD" | tr '[:upper:]' '[:lower:]')
 

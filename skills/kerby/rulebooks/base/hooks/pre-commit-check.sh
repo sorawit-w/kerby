@@ -55,6 +55,11 @@ if [[ "${1:-}" == "--git-hook" ]]; then
 else
   INPUT=$(cat)
   COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
+  # The command runs in the payload's .cwd, which is not always this process's own
+  # directory: in a worktree session the harness can run hooks in the main checkout.
+  # No usable .cwd -> stay here.
+  CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
+  [[ -d "$CWD" ]] && cd -- "$CWD" >/dev/null 2>&1
 fi
 
 # --- BEGIN SHARED SHELL TOKENIZER ------------------------------------------

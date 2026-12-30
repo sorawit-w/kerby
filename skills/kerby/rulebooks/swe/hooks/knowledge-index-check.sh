@@ -67,6 +67,11 @@ else
   q="'"
   COMMIT_RE='(^|[;&|(]|\$\()[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*git([[:space:]]+((-C|-c|--git-dir|--work-tree|--namespace)[[:space:]]+("[^"]*"|'"$q[^$q]*$q"'|[^[:space:]]+)|-[A-Za-z]+|--[A-Za-z-]+(=[^[:space:]]+)?))*[[:space:]]+commit([[:space:];&|)]|$)'
   echo "$COMMAND" | grep -qE "$COMMIT_RE" || exit 0
+  # The command runs in the payload's .cwd, which is not always this process's own
+  # directory: in a worktree session the harness can run hooks in the main checkout.
+  # No usable .cwd -> stay here.
+  CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
+  [[ -d "$CWD" ]] && cd -- "$CWD" >/dev/null 2>&1
 fi
 
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
