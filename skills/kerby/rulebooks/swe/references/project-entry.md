@@ -261,7 +261,7 @@ State=[new|existing], Stack=[runtime, framework, tools], Build=[pass|fail], Next
 | `agent-context.yaml` | After major architectural decisions or stack changes |
 | the log | One entry per change, before its final commit |
 | `STATUS.md` | After every phase completion or major milestone |
-| `BLOCKERS.md` | After documenting a blocker; remove when resolved |
+| `BLOCKERS.md` | After documenting a blocker, or progress on one. Only the developer removes it (`references/communication.md` § Status Tracking) |
 | `knowledge/` | When a decision, convention, or lesson emerges. Propose to user first. |
 
 ---

@@ -216,7 +216,7 @@ Load the kerby into the current session.
 
 8. **Offer to move an old log.** Only when `load` itself was invoked (not `reload`, not a load that another command runs) and a person can answer; headless, skip this step. From the project root, run `bash <install-root>/resources/scripts/migrate-offer.sh`. On `ask`, end the confirmation with one question — `This project keeps its log in one .kerby/memory.log. Move it to one file per entry with kerby migrate-log? Everyone who works in this repository needs an updated kerby first. [y/n]` — and never hold the user's own task for the answer. On anything else, say nothing.
    - **Yes** → run § `migrate-log` from its start, its own report and question included. This yes is not consent to change files.
-   - **No, or not now** → run the same script with `--decline`. It saves the answer for this project on this machine, never in the repository, and does not affect a direct `kerby migrate-log`. Then say in one sentence that `load` will not ask again here and that `kerby migrate-log` still works.
+   - **No, or not now** → from the project root, run the same script with `--decline`. It saves the answer for this project on this machine, never in the repository, and does not affect a direct `kerby migrate-log`. When the output starts with `saved`, say in one sentence that `load` will not ask again here and that `kerby migrate-log` still works. When it starts with `not saved`, say instead that the answer could not be saved, so `load` may ask again.
    - **Unclear, or no answer** → save nothing, change nothing, go on.
 
 ---

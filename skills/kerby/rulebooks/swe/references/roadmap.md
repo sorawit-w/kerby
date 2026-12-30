@@ -146,7 +146,7 @@ For **new projects**, the agent populates `ROADMAP.md` from the requirements as 
 |--------|--------|
 | Picking up a `[ ]` item | Flip to `[~]` |
 | Hitting a blocker | Flip to `[!]`, add a one-line reason |
-| Resuming after a block clears | Flip `[!]` back to `[~]`, remove the blocker note |
+| Resuming after the developer says that a block is gone (`references/communication.md` § Status Tracking) | Flip `[!]` back to `[~]`, remove the blocker note |
 | Completing | Flip to `[x]`, sweep to `## Shipped` (immediately or in batches when the active list gets crowded) |
 | Cancelling/descoping | Delete the line, note the decision in the log entry |
 | Deferring work out of a change you shipped, where `guardrails.md` selects this file | Add a `[ ]` line under `## Follow-ups`, naming what it was deferred from |
