@@ -220,7 +220,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.17.0` — swe 2.28.0: `kerby compact-status` cuts a long `.kerby/STATUS.md` to the current position and accounts for every line it removes; session start says when that file is over 8,000 bytes. `kerby migrate-log` is now an engine command too.
+Current release: `10.17.1` — swe 2.28.1: only the developer removes a blocker, in ordinary work as in `kerby compact-status`. An agent that sees progress rewords it and says so.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

@@ -3,6 +3,14 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.17.1] — 2026-12-30
+
+**swe 2.28.1 — a blocker goes when the developer says so, not when it looks finished.** In a test of ordinary feature work, an agent took a blocker out of `.kerby/STATUS.md` because a price list had arrived. Half of the prices were missing. `kerby compact-status` already left that decision to the developer; normal work did not.
+
+- **Only the developer removes a blocker** (`references/communication.md` § Status Tracking), in `STATUS.md`, `BLOCKERS.md` or `ROADMAP.md`. An agent that sees progress keeps the blocker, words it so that it is true, and tells the developer. When the developer says that it is resolved, that is enough. `project-entry.md`, `roadmap.md` and the feature workflow had their own versions of this and now point there.
+- **`kerby compact-status`** — always saves a copy outside the repository when git does not have the current text, and gives its path. A blocker that looks resolved is reworded so that it is true. An answer to a question for a human removes the question, and a lasting decision in that answer gets a proposed place. After the write, the PR numbers, versions and SHAs that rewording took out are listed for the next log entry.
+- **The `migrate-log` offer in `kerby load`** — a "no" is saved from the project root, so a session in a subfolder no longer saves it under the wrong name. `load` promises not to ask again only when the answer was really saved.
+
 ## [10.17.0] — 2026-12-30
 
 **swe 2.28.0 — a status file that grew into a history book gets cut back to the current position.** Every session is told to read `.kerby/STATUS.md`. Three real ones had reached about 28,000, 21,000 and 8,000 tokens, most of it finished work, and every session paid for it again. The rules already said position only. Nothing measured the file, and nobody deletes a thousand lines without knowing what is in them.
