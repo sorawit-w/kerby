@@ -3,9 +3,19 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.17.2] — 2026-12-30
+
+**base 1.3.2, swe 2.28.2 — the commit checks now look at the checkout where the command runs.** In a worktree session the harness can start hooks in the main checkout while the command runs in the worktree. The checks read the main checkout. So `protect-git` refused a correct commit on a feature branch, because the main checkout was on `main`. The secret scan did worse: it read the wrong index, found nothing, and let a staged key through. A gate that watches the wrong door is not a gate.
+
+- **Five hooks read `.cwd` from the tool call** — `pre-commit-check.sh`, `protect-git.sh`, `hollow-test-check.sh`, `knowledge-index-check.sh` and `status-provenance-check.sh` start there, so a relative `cd` or `-C` in the command starts there too. When `.cwd` is missing, empty or not a directory, they stay in the process directory as before. What they block, the override, and the git `pre-commit` path are unchanged.
+- **A finished `ROADMAP.md` item that is still `[!]` stays `[!]`** (`roadmap.md`, and the finish step of the feature workflow) until the developer says that the block is gone. `error-handling.md` now points to the same rule where it tells an agent to write `BLOCKERS.md`.
+- **`kerby compact-status`** — an answer removes a question for a human only when it settles that question. "Not sure, ask someone else" does not.
+
+**If you work in worktrees:** update the installed copy. Until then, a commit made from a worktree session may be scanned in the wrong checkout.
+
 ## [10.17.1] — 2026-12-30
 
-**swe 2.28.1 — a blocker goes when the developer says so, not when it looks finished.** In a test of ordinary feature work, an agent took a blocker out of `.kerby/STATUS.md` because a price list had arrived. Half of the prices were missing. `kerby compact-status` already left that decision to the developer; normal work did not.
+**swe 2.28.1 — a blocker goes when the developer says so, not when it looks finished.** In a test of ordinary feature work, an agent took a blocker out of `.kerby/STATUS.md` because a price list had arrived. Most of the prices were missing. `kerby compact-status` already left that decision to the developer; normal work did not.
 
 - **Only the developer removes a blocker** (`references/communication.md` § Status Tracking), in `STATUS.md`, `BLOCKERS.md` or `ROADMAP.md`. An agent that sees progress keeps the blocker, words it so that it is true, and tells the developer. When the developer says that it is resolved, that is enough. `project-entry.md`, `roadmap.md` and the feature workflow had their own versions of this and now point there.
 - **`kerby compact-status`** — always saves a copy outside the repository when git does not have the current text, and gives its path. A blocker that looks resolved is reworded so that it is true. An answer to a question for a human removes the question, and a lasting decision in that answer gets a proposed place. After the write, the PR numbers, versions and SHAs that rewording took out are listed for the next log entry.

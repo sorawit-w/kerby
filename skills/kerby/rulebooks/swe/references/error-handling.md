@@ -207,6 +207,8 @@ Create `.kerby/BLOCKERS.md` with this format:
 **When it happened**: [ISO 8601 timestamp]
 ```
 
+Only the developer removes an entry (`references/communication.md` § Status Tracking).
+
 ### Update STATUS.md
 
 Add to `.kerby/STATUS.md` under the Blockers section:

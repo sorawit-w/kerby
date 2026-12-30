@@ -147,7 +147,7 @@ For **new projects**, the agent populates `ROADMAP.md` from the requirements as 
 | Picking up a `[ ]` item | Flip to `[~]` |
 | Hitting a blocker | Flip to `[!]`, add a one-line reason |
 | Resuming after the developer says that a block is gone (`references/communication.md` § Status Tracking) | Flip `[!]` back to `[~]`, remove the blocker note |
-| Completing | Flip to `[x]`, sweep to `## Shipped` (immediately or in batches when the active list gets crowded) |
+| Completing | Flip to `[x]`, sweep to `## Shipped` (immediately or in batches when the active list gets crowded). An item that is still `[!]` stays `[!]` until the developer says that the block is gone (`references/communication.md` § Status Tracking) |
 | Cancelling/descoping | Delete the line, note the decision in the log entry |
 | Deferring work out of a change you shipped, where `guardrails.md` selects this file | Add a `[ ]` line under `## Follow-ups`, naming what it was deferred from |
 | Picking up a follow-up | Move the line out of `## Follow-ups` into the active list, then treat it as any other item |
