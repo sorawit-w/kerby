@@ -209,6 +209,8 @@ if [[ -f ".kerby/STATUS.md" ]]; then
   head -30 .kerby/STATUS.md | sed 's/^/DATA> /'
   echo ""
   echo "[Read full STATUS.md for complete context]"
+  STATUS_BYTES=$(wc -c < .kerby/STATUS.md | tr -d ' ')
+  [[ "$STATUS_BYTES" -gt 8000 ]] && echo "[STATUS.md is $STATUS_BYTES bytes, over 8000, and every session reads all of it. It should hold only the current position: suggest to the developer to cut it.]"
 else
   echo "No .kerby/STATUS.md found — this may be a fresh project or first session."
 fi
