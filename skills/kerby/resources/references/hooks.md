@@ -43,18 +43,31 @@ which is the failure this replaces. `kerby status` reports the launcher and
 pointer state; the SessionStart heartbeat (the first line of every session in which that
 hook is registered and enabled) does too.
 
-### Which checkout the SessionStart hooks use
+### Which project folder the SessionStart hooks use
 
-In a worktree session the harness can run hooks in the main checkout, while `.cwd` in the
-hook input is the worktree. So the three SessionStart hooks below first move to the same
-project folder in the checkout that holds `.cwd` (`resources/scripts/session-checkout.sh`).
-They do this only between checkouts of one repository. They do not use `.cwd` itself: it can
-be a subfolder, or another repository. In every other case they stay where they were started.
+The harness does not always start a hook in the project folder. After a `cd` that persists,
+the hook process can be in a subfolder or in another repository. In a worktree session it
+can be in the main checkout. So the three SessionStart hooks below first find the folder
+(`resources/scripts/session-checkout.sh`):
 
-Two files are often not in a new worktree, because git does not carry them there. When the
-worktree has no `.kerby/rulebooks.lock` or no `agent-context.yaml`, the hooks read the one
-in the folder where they were started. So the rules still come back after a compaction, and
-an opt-out still counts.
+1. **The start folder** — `CLAUDE_PROJECT_DIR`, the folder where the session started. A `cd`
+   does not change it. Without that variable, the folder of the hook process. The variable
+   chooses only the project folder, never where kerby's own files come from.
+2. **The same project folder in the session's checkout** — when `.cwd` in the hook input is
+   in another checkout of the same repository. `.cwd` is not used as the folder itself. After
+   such a move, one `DATA>` line names the folder in use.
+
+What git does not carry into a new worktree:
+
+- **`.kerby/rulebooks.lock`** — when the worktree has none, the lock of the start folder
+  counts, so the rules still come back after a compaction. When both have one and they select
+  different rulebooks, the rules of both come back. The hook cannot tell a session that
+  entered a worktree from one that only did `cd` into it.
+- **`agent-context.yaml`** — when the worktree has none, an opt-out in the start folder counts.
+- **`STATUS.md` and the log, in a project that ignores `.kerby/`** — a worktree session does
+  not show those of the main checkout. Read them there.
+
+After a compaction the two bootstrap hooks create nothing: the session has already started once.
 
 ---
 

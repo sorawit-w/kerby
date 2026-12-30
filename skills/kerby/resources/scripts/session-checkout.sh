@@ -1,12 +1,15 @@
 #!/bin/bash
-# Sourced by the SessionStart hooks (not a hook itself): start in the session's checkout.
+# Sourced by the SessionStart hooks (not a hook itself): work in the session's project folder.
 #
-# In a worktree session the harness can run hooks in the main checkout, while the
-# payload's .cwd is the worktree. The start hooks read and create files relative to the
-# project folder, and .cwd alone is not that folder: it can be a subfolder after a `cd`
-# that persists, or another repository. So the hook moves to the same project folder in
-# .cwd's checkout, and only between checkouts of one repository (same git common
-# directory). In every other case it stays where it was started.
+# The start hooks read and create files relative to the project folder. The harness does
+# not always start them there: the hook process can be in the folder of the last `cd`, or
+# in the main checkout while the session works in a worktree. Two steps find the folder:
+#   1. The start folder: CLAUDE_PROJECT_DIR, where the session started. A `cd` does not
+#      change it. Without it, the folder of the hook process.
+#   2. When .cwd in the payload is in another checkout of the same repository (same git
+#      common directory), the same project folder there: a worktree session.
+# .cwd is never used as the folder itself: it can be a subfolder or another repository.
+# CLAUDE_PROJECT_DIR chooses only this folder, never where kerby's own files come from.
 #
 # Runs without jq and python, on bash 3.2. Prints nothing.
 
@@ -19,10 +22,12 @@ checkout_of() (
     cd -- "$top" && cd -- "$(git rev-parse --git-common-dir)" && printf '%s\n' "$prefix" "$top" "$(pwd -P)"
 ) 2>/dev/null
 
-enter_session_checkout() { # $1 = the hook's stdin payload
+enter_session_checkout() { # $1 = the hook's stdin payload; sets START_DIR, may change the folder
   local cwd here there prefix top
+  [[ -d "${CLAUDE_PROJECT_DIR:-}" ]] && cd -- "$CLAUDE_PROJECT_DIR" >/dev/null 2>&1
+  START_DIR="$PWD"
   # The pattern takes a whole string whose only escapes are \" \\ and \/, so a value with
-  # any other escape does not match and the hook stays.
+  # any other escape does not match and step 2 is skipped.
   # shortcut: \uXXXX is not decoded, add it if a harness escapes letters outside ASCII.
   cwd=$(printf '%s' "$1" | tr -d '\r\n' \
     | LC_ALL=C grep -oE '"cwd"[[:space:]]*:[[:space:]]*"([^"\\]|\\["\\/])*"' | head -1 \

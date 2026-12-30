@@ -187,8 +187,8 @@ echo "$OUT" | grep -q "protect-env.sh — optional must declare a canonical disa
 # should fall locked -> optional and, still refusing the token, fail.
 R="$(fresh_root 8)"
 M="$R/skills/kerby/rulebooks/swe/rulebook.toml"
-sed -i '' 's/^floor = true.*$//' "$M"
-sed -i '' 's/^severity = "block"$/severity = "warn"/' "$M"
+sed -i.bak 's/^floor = true.*$//' "$M"
+sed -i.bak 's/^severity = "block"$/severity = "warn"/' "$M"
 run_guard "$R"
 [[ "$RC" -ne 0 ]] && pass "case 8: removing floor + block reclassifies protect-git" \
                   || fail "case 8: guard ignored floor/severity removal — tier may be filename-keyed"
@@ -201,7 +201,7 @@ echo "$OUT" | grep -q "protect-git.sh — optional must declare a canonical disa
 # separately, any arm-shaped line, so a hook whose arm named some other token still
 # reported agreement. CODING_RULES_HOOK_DISABLED=warn-env-read would not have worked.
 R="$(fresh_root 9)"
-sed -i '' 's/\*,warn-env-read,\*)/*,zzz-not-this-hook,*)/' "$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
+sed -i.bak 's/\*,warn-env-read,\*)/*,zzz-not-this-hook,*)/' "$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
 run_guard "$R"
 [[ "$RC" -ne 0 ]] && pass "case 9: an arm naming the wrong token fails" \
                   || fail "case 9: guard accepted an arm that names a different hook"
@@ -211,7 +211,7 @@ echo "$OUT" | grep -q "no arm names its token 'warn-env-read'" \
 
 # --- Case 10: an arm that does not exit 0 disables nothing ------------------
 R="$(fresh_root 10)"
-sed -i '' 's/\*,warn-env-read,\*) exit 0/*,warn-env-read,*) exit 2/' "$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
+sed -i.bak 's/\*,warn-env-read,\*) exit 0/*,warn-env-read,*) exit 2/' "$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
 run_guard "$R"
 [[ "$RC" -ne 0 ]] && pass "case 10: an arm exiting non-zero fails" \
                   || fail "case 10: guard accepted an arm that does not exit 0"
@@ -221,7 +221,7 @@ run_guard "$R"
 # the enforcer entirely, dropping a hook from coverage while still exiting 0.
 R="$(fresh_root 11)"
 M="$R/skills/kerby/rulebooks/swe/rulebook.toml"
-sed -i '' 's|^enforcer = "hooks/warn-env-read.sh"|  enforcer = "hooks/warn-env-read.sh"|' "$M"
+sed -i.bak 's|^enforcer = "hooks/warn-env-read.sh"|  enforcer = "hooks/warn-env-read.sh"|' "$M"
 run_guard "$R"
 echo "$OUT" | grep -q "warn-env-read.sh" \
   && pass "case 11: an indented enforcer line is still parsed" \
@@ -260,7 +260,7 @@ echo "$OUT" | grep -q "extra.sh" \
 # --- Case 13: `exit 01` is not `exit 0` -------------------------------------
 # Found by review. An unbounded `exit[[:space:]]+0` matched `exit 01`, which exits 1.
 R="$(fresh_root 13)"
-sed -i '' 's/\*,warn-env-read,\*) exit 0/*,warn-env-read,*) exit 01/' "$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
+sed -i.bak 's/\*,warn-env-read,\*) exit 0/*,warn-env-read,*) exit 01/' "$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
 run_guard "$R"
 [[ "$RC" -ne 0 ]] && pass "case 13: 'exit 01' is not accepted as 'exit 0'" \
                   || fail "case 13: guard accepted 'exit 01' as honoring the token"
@@ -273,7 +273,7 @@ echo "$OUT" | grep -q "^ERROR: warn-env-read.sh" \
 # the whole thing out still read as "honors the token".
 R="$(fresh_root 14)"
 H="$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
-sed -i '' -e 's|^\(case ",${CODING_RULES_HOOK_DISABLED.*\)|# \1|' \
+sed -i.bak -e 's|^\(case ",${CODING_RULES_HOOK_DISABLED.*\)|# \1|' \
           -e 's|^\(  \*,warn-env-read,\*.*\)|# \1|' \
           -e 's|^\(esac\)$|# \1|' "$H"
 run_guard "$R"
@@ -287,7 +287,7 @@ echo "$OUT" | grep -q "warn-env-read.sh — optional must declare a canonical di
 # Found by review. The field patterns allowed indentation but the block header did not,
 # so indenting the headers made every swe enforcer vanish with a clean exit.
 R="$(fresh_root 15)"
-sed -i '' 's/^\[\[check\]\]/  [[check]]/' "$R/skills/kerby/rulebooks/swe/rulebook.toml"
+sed -i.bak 's/^\[\[check\]\]/  [[check]]/' "$R/skills/kerby/rulebooks/swe/rulebook.toml"
 run_guard "$R"
 n=$(echo "$OUT" | grep -cE '^(PASS|FAIL|ERROR): ')
 [[ "$n" -eq 13 ]] && pass "case 15: indented [[check]] headers keep all 13 hooks covered" \
@@ -298,8 +298,8 @@ n=$(echo "$OUT" | grep -cE '^(PASS|FAIL|ERROR): ')
 # base and still pass the suite.
 R="$(fresh_root 16)"
 M="$R/skills/kerby/rulebooks/base/rulebook.toml"
-sed -i '' 's/^floor = true$//' "$M"
-sed -i '' 's/^severity = "block"$/severity = "warn"/' "$M"
+sed -i.bak 's/^floor = true$//' "$M"
+sed -i.bak 's/^severity = "block"$/severity = "warn"/' "$M"
 run_guard "$R"
 echo "$OUT" | grep -q "pre-commit-check.sh — optional must declare a canonical disable block" \
   && pass "case 16: base's floor hook reclassifies from its own manifest" \
@@ -314,7 +314,7 @@ echo "$OUT" | grep -q "pre-commit-check.sh — optional must declare a canonical
 # hook really exits 2 when the variable is set while the old guard called it honoring.
 R="$(fresh_root 18)"
 W="$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
-sed -i '' 's|^\(  \*,warn-env-read,\*) exit 0 ;;\)|  *,warn-env-read,*) exit 2 ;;\
+sed -i.bak 's|^\(  \*,warn-env-read,\*) exit 0 ;;\)|  *,warn-env-read,*) exit 2 ;;\
 \1|' "$W"
 run_guard "$R"
 [[ "$RC" -ne 0 ]] && pass "case 18: an earlier shadowing arm is caught" \
@@ -334,7 +334,7 @@ echo '{"tool_name":"Read","tool_input":{"file_path":"/tmp/x"}}' \
 # that named something else entirely.
 R="$(fresh_root 19)"
 W="$R/skills/kerby/rulebooks/swe/hooks/warn-env-read.sh"
-sed -i '' 's|^  \*,warn-env-read,\*) exit 0 ;;|  *,zzz-not-this-hook,*) exit 0 ;;  # ,warn-env-read,|' "$W"
+sed -i.bak 's|^  \*,warn-env-read,\*) exit 0 ;;|  *,zzz-not-this-hook,*) exit 0 ;;  # ,warn-env-read,|' "$W"
 run_guard "$R"
 [[ "$RC" -ne 0 ]] && pass "case 19: a token in a trailing comment does not count" \
                   || fail "case 19: guard accepted a comment as the arm's token"

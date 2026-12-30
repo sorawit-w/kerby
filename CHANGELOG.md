@@ -5,10 +5,13 @@ All notable changes to `kerby` are documented here. Format follows
 
 ## [10.17.3] — 2026-12-30
 
-**swe 2.28.3 — session start now looks at your worktree too.** 10.17.2 sent the commit checks to the right checkout. The three session start hooks still stood in the main one: they showed its `STATUS.md` and log, and created `CONTEXT.md` and `.kerby/knowledge/` there.
+**swe 2.28.3 — the rules come back after a compaction, also when the session had moved into a subfolder.** The session start hooks worked in the folder of the last `cd`. After a compaction there, they found no `.kerby/rulebooks.lock`, and the session went on without its rules. Sometimes they also created `CONTEXT.md` and `.kerby/knowledge/` in the subfolder, or showed the state of another repository. In a desktop worktree session they stood in the main checkout instead. A guard who follows you around does not guard the gate.
 
-- **The start hooks move to the session's checkout** — `session-start-context.sh`, `context-bootstrap.sh` and `knowledge-bootstrap.sh` go to the same project folder in the worktree that holds `.cwd`. They move only between checkouts of one repository. A `.cwd` in a subfolder or in another repository changes nothing, and a project in a subfolder of a repository keeps its place.
-- **The rules still come back after a compaction** — git usually ignores `.kerby/rulebooks.lock`, so a new worktree has none. The hook then reads the lock of the folder where it was started. The same holds for an opt-out in `agent-context.yaml`.
+- **The start hooks go to the project folder first** — `session-start-context.sh`, `context-bootstrap.sh` and `knowledge-bootstrap.sh` start from `CLAUDE_PROJECT_DIR`, the folder where the session started, and not from the folder of the last `cd`. When the session works in another checkout of the same repository, they move to the same project folder there, and one line names it. Without the variable, they start where the harness puts them, as before.
+- **No rule is lost between two checkouts** — git usually ignores the lock, so a new worktree has none, and the hook then reads the one of the start folder. When both have a lock and they select different rulebooks, the rules of both come back. An opt-out in `agent-context.yaml` also counts from the start folder.
+- **After a compaction, the bootstrap hooks create nothing** — the session has already started once.
+- **On Debian and other systems with an old mawk** — a CSS color such as `#1a2b3c` in `STATUS.md` no longer counts as a SHA, which could block a correct commit.
+- **`.env.example` advice that passes the gate** (`project-entry.md`) — the recommended comment spelled a key prefix out, and kerby's own secret scan blocked it when no scanner was installed. The comment now describes the prefix in words.
 - **Small corrections** — a `ROADMAP.md` item that is still `[!]` stays `[!]` when its implementation plan completes. `protect-env` says that it does not resolve relative paths; it still refuses them. `knowledge-index-check.sh` and the threat model name limits that were missing there.
 - **Two fake keys are gone from the skill files** — security scanners reported a secret in kerby. They were an example and a test value, never real keys.
 

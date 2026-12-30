@@ -31,7 +31,7 @@ case ",${CODING_RULES_HOOK_DISABLED:-}," in
   *,knowledge-bootstrap,*) exit 0 ;;
 esac
 
-# Move to the session's checkout (session-checkout.sh says when and why). SCRIPT_DIR is
+# Go to the session's project folder (session-checkout.sh says how). SCRIPT_DIR is
 # resolved first: BASH_SOURCE can be a relative path.
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 START_DIR="$PWD"
@@ -94,8 +94,10 @@ if [[ -d ".ai/knowledge" && -d ".kerby/knowledge" ]] \
   echo ""
 fi
 
-# Scaffold .kerby/knowledge/ if missing.
-if [[ ! -d ".kerby/knowledge" ]]; then
+# Scaffold .kerby/knowledge/ if missing, but not after a compaction: the session has
+# already started once.
+COMPACT_RE='"source"[[:space:]]*:[[:space:]]*"compact"'
+if [[ ! -d ".kerby/knowledge" && ! "$PAYLOAD" =~ $COMPACT_RE ]]; then
   mkdir -p ".kerby/knowledge"
   if [[ -n "$TEMPLATE" ]]; then
     cp "$TEMPLATE" ".kerby/knowledge/KNOWLEDGE.md"

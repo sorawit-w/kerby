@@ -8,6 +8,7 @@
 # Exit 0 = all assertions pass; non-zero = a failure.
 
 set -u
+unset CLAUDE_PROJECT_DIR   # set when the harness itself runs this file; each case sets its own
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 HOOK="$SCRIPT_DIR/knowledge-bootstrap.sh"
@@ -21,8 +22,8 @@ trap 'rm -rf "$T"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 newrepo() { mkdir -p "$1/sub"; touch "$1/sub/f"; git -C "$1" init -q; git -C "$1" add .; git -C "$1" commit -qm x; }
-# $1 = process folder, $2 = payload; stdout and stderr go to $T/out and $T/err
-run() { printf '%s' "$2" | ( cd "$1" && env -u CODING_RULES_HOOK_DISABLED -u KERBY_DIR bash "$HOOK" ) >"$T/out" 2>"$T/err"; }
+# $1 = process folder, $2 = payload, rest = env assignments; stdout and stderr go to $T/out and $T/err
+run() { local d="$1" p="$2"; shift 2; printf '%s' "$p" | ( cd "$d" && env -u CODING_RULES_HOOK_DISABLED -u KERBY_DIR "$@" bash "$HOOK" ) >"$T/out" 2>"$T/err"; }
 cwd() { printf '{"cwd":"%s","source":"startup"}' "$1"; }   # no quotes or backslashes in $1
 bases() { ( cd "$T" && find . -name KNOWLEDGE.md | sort | tr '\n' ' ' ); }
 clean() { find "$T" -type d -name .kerby -prune -exec rm -rf {} +; }
@@ -40,6 +41,14 @@ clean; run "$T/main" "$(cwd "$T/main/sub")"; want ".cwd is a subfolder of the pr
 clean; run "$T/main" "$(cwd "$T/other")";    want ".cwd is another repository -> stays" main
 clean; run "$T/main" '{"source":"startup"}'; want "no .cwd in the payload -> stays" main
 clean; run "$T/main" '';                     want "empty stdin -> stays" main
+
+# CLAUDE_PROJECT_DIR is where the session started; the hook process and .cwd follow a `cd`.
+clean; run "$T/main/sub" "$(cwd "$T/main/sub")" CLAUDE_PROJECT_DIR="$T/main"; want "session moved into a subfolder -> the start folder" main
+clean; run "$T/other" "$(cwd "$T/other")" CLAUDE_PROJECT_DIR="$T/main"; want "session moved into another repository -> the start folder" main
+clean; run "$T/a wt/sub" "$(cwd "$T/a wt/sub")" CLAUDE_PROJECT_DIR="$T/main"; want "session entered the worktree -> the worktree" "a wt"
+# After a compaction the session has already started once: create nothing.
+clean; run "$T/main" "{\"cwd\":\"$T/main\",\"source\":\"compact\"}"
+[[ -z "$(bases)" && ! -s "$T/out" && ! -s "$T/err" ]] && pass "source compact -> nothing created" || fail "created after a compaction: $(bases)$(cat "$T/out" "$T/err")"
 
 # Reindex and stale scan follow into the worktree; the main checkout is not touched.
 clean

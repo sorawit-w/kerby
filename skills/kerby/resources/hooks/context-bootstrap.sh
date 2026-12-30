@@ -22,7 +22,7 @@ case ",${CODING_RULES_HOOK_DISABLED:-}," in
   *,context-bootstrap,*) exit 0 ;;
 esac
 
-# Move to the session's checkout (session-checkout.sh says when and why). SCRIPT_DIR is
+# Go to the session's project folder (session-checkout.sh says how). SCRIPT_DIR is
 # resolved first: BASH_SOURCE can be a relative path.
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 START_DIR="$PWD"
@@ -32,6 +32,10 @@ if [[ -r "$SCRIPT_DIR/../scripts/session-checkout.sh" ]]; then
   source "$SCRIPT_DIR/../scripts/session-checkout.sh"
   enter_session_checkout "$PAYLOAD"
 fi
+
+# After a compaction the session has already started once, so there is nothing to scaffold.
+COMPACT_RE='"source"[[:space:]]*:[[:space:]]*"compact"'
+[[ "$PAYLOAD" =~ $COMPACT_RE ]] && exit 0
 
 # Opt-out check: context.enabled: false in agent-context.yaml disables.
 # Default is enabled (any other value, or missing config, treated as on).

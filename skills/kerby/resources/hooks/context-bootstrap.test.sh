@@ -7,6 +7,7 @@
 # Exit 0 = all assertions pass; non-zero = a failure.
 
 set -u
+unset CLAUDE_PROJECT_DIR   # set when the harness itself runs this file; each case sets its own
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 HOOK="$SCRIPT_DIR/context-bootstrap.sh"
@@ -127,6 +128,29 @@ want ".cwd is in no repository -> stays" "$M" "$(landed "$M" /)"
 mkdir -p "$T/plain"
 want "process folder is in no repository -> stays" "$T/plain" "$(landed "$T/plain" "$W")"
 
+# CLAUDE_PROJECT_DIR is where the session started; the hook process and .cwd follow a `cd`.
+C=CLAUDE_PROJECT_DIR
+want "session moved into a subfolder -> the start folder" "$M" "$(landed "$M/sub" "$M/sub" "$C=$M")"
+want "session moved into another repository -> the start folder" "$M" "$(landed "$O" "$O" "$C=$M")"
+want "session started in the worktree, moved into a subfolder -> the worktree" "$W" "$(landed "$W/sub" "$W/sub" "$C=$W")"
+want "session started in main, works in the worktree, process in main -> worktree" "$W" "$(landed "$M" "$W" "$C=$M")"
+want "session started in main, entered the worktree and a subfolder -> worktree" "$W" "$(landed "$W/sub" "$W/sub" "$C=$M")"
+want "monorepo project, session moved elsewhere in the repository -> the project" "$M/pkg/app" "$(landed "$M/sub" "$M/sub" "$C=$M/pkg/app")"
+want "monorepo project, session entered the worktree -> same project there" "$W/pkg/app" "$(landed "$W" "$W" "$C=$M/pkg/app")"
+want "start folder in no repository, session moved into a subfolder -> the start folder" "$T/plain" "$(mkdir -p "$T/plain/x"; landed "$T/plain/x" "$T/plain/x" "$C=$T/plain")"
+for v in "" "$T/gone" "$M/sub/f"; do
+  want "start folder '${v#"$T"/}' is not a folder -> the process folder" "$M" "$(landed "$M" "$M" "$C=$v")"
+done
+want "the start folder is used without .cwd too" "$M" "$(landed_raw "$M/sub" '{"source":"startup"}' "$C=$M")"
+# The variable picks a project folder only; the template still comes from this install.
+mkdir -p "$O/resources/templates"; echo "not the template" > "$O/resources/templates/CONTEXT.md.template"
+landed "$M" "$O" "$C=$O" KERBY_DIR= >/dev/null
+cmp -s "$O/CONTEXT.md" "$TEMPLATE" && pass "checkout: the start folder never supplies the template" || fail "checkout: the template came from the start folder"
+rm -r "$O/resources"
+# After a compaction the session has already started once: create nothing.
+P="{\"cwd\":$(json "$M"),\"source\":\"compact\"}"
+want "source compact -> nothing created" "" "$(landed_raw "$M" "$P")"
+
 # A project in a subfolder of a repository keeps its place in the other checkout.
 want "monorepo project, .cwd is the worktree's top -> same project there" "$W/pkg/app" "$(landed "$M/pkg/app" "$W")"
 want "monorepo project, .cwd is another folder of the worktree -> same project there" "$W/pkg/app" "$(landed "$M/pkg/app" "$W/sub")"
@@ -188,6 +212,7 @@ PY
 printf 'context:\n  enabled: false\n' > "$M/agent-context.yaml"
 want "opt-out only in the process folder -> nothing created" "" "$(landed "$M" "$W")"
 printf 'context:\n  enabled: true\n' > "$W/agent-context.yaml"
+want "opt-out in the start folder, session moved away -> nothing created" "" "$(landed "$O" "$O" "$C=$M")"
 want "the worktree's own agent-context.yaml wins" "$W" "$(landed "$M" "$W")"
 
 echo "---"

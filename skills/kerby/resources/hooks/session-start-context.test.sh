@@ -9,6 +9,7 @@
 # Exit 0 = all assertions pass; non-zero = a failure.
 
 set -u
+unset CLAUDE_PROJECT_DIR   # set when the harness itself runs this file; each case sets its own
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 HOOK="$SCRIPT_DIR/session-start-context.sh"
@@ -471,13 +472,47 @@ for c in "$CO/a wt" "$CO/a wt/sub"; do
     && pass "checkout: compact, no lock in the worktree -> the process folder's lock, the worktree's state (${c##*/})" \
     || fail "checkout: compact without a worktree lock: rules '$(bodies "$OUT_CO")' (${c##*/})"
 done
+# A lock in each checkout: the hook cannot tell a session that entered the worktree from
+# one that only did `cd` into it, so no rule may be lost. Each rulebook prints once.
+NOTE='^This checkout and the one where the session started select different rulebooks'
 lock_for "$CO/a wt" skill-authoring
-[[ "$(bodies "$(co "$CO/main" "$CO/a wt" compact)")" == "--- skill-authoring: rules/evaluator-gate.md ---" ]] \
-  && pass "checkout: compact, the worktree's own lock wins" || fail "checkout: the worktree's lock was not used"
+OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- skill-authoring: rules/evaluator-gate.md ---"$'\n'"--- swe: BOOTSTRAP.md ---" ]] \
+  && [[ "$(echo "$OUT_CO" | grep -c '^--- base: rules/no-print-secret.md ---$')" == 1 ]] && echo "$OUT_CO" | grep -q "$NOTE" \
+  && echo "$OUT_CO" | grep -qF 'selection: base (floor) + skill-authoring, swe.' \
+  && pass "checkout: compact, two locks that differ -> the rules of both, the worktree's first" || fail "checkout: two locks that differ: $(bodies "$OUT_CO")"
+lock_for "$CO/a wt" swe
+OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && ! echo "$OUT_CO" | grep -q "$NOTE" \
+  && pass "checkout: compact, two locks with the same selection -> once, no note" || fail "checkout: the same selection twice: $(bodies "$OUT_CO")"
+printf '{ "selected": ["swe"], "rulebooks": [ { "id": "swe", "origin": "local" } ] }\n' > "$CO/a wt/.kerby/rulebooks.lock"
+OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && echo "$OUT_CO" | grep -q '^rulebook swe is not a builtin' \
+  && pass "checkout: compact, a local fork there and the builtin here -> nudge and the builtin's rules" || fail "checkout: a fork with the same id hid the builtin: $(bodies "$OUT_CO")"
+
+# CLAUDE_PROJECT_DIR is where the session started; the hook process and .cwd follow a `cd`.
+cpd() { ( export CLAUDE_PROJECT_DIR="$1"; shift; co "$@" ); }
+rm "$CO/a wt/.kerby/rulebooks.lock"
+for d in main/sub other; do
+  says "session moved into $d -> the start folder's state" main "$(cpd "$CO/main" "$CO/$d" "$CO/$d")"
+  [[ "$(bodies "$(cpd "$CO/main" "$CO/$d" "$CO/$d" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
+    && pass "checkout: compact after a move into $d -> the rules come back" || fail "checkout: compact after a move into $d lost the rules"
+done
+says "session entered the worktree and a subfolder -> the worktree's state" worktree "$(cpd "$CO/main" "$CO/a wt/sub" "$CO/a wt/sub")"
+[[ "$(bodies "$(cpd "$CO/main" "$CO/a wt/sub" "$CO/a wt/sub" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
+  && pass "checkout: compact in the entered worktree -> the start folder's lock" || fail "checkout: compact in the entered worktree lost the rules"
+
+# One line names the checkout, only when it is not the one where the session started.
+OUT_CO=$(co "$CO/main" "$CO/a wt/sub")
+[[ "$(echo "$OUT_CO" | grep -c 'project folder in use')" == 1 ]] && echo "$OUT_CO" | grep -qxF "DATA> project folder in use: $CO/a wt (another checkout than the one where the session started)" \
+  && echo "$OUT_CO" | head -1 | grep -q '^kerby engine ' \
+  && pass "checkout: a move is named once, behind DATA>, after the heartbeat" || fail "checkout: the move is not named: $(echo "$OUT_CO" | grep 'in use')"
+{ co "$CO/main" "$CO/main/sub"; co "$CO/main" "$CO/other"; cpd "$CO/main" "$CO/main/sub" "$CO/main/sub"; } | grep -q 'project folder in use' \
+  && fail "checkout: a move was named without a move" || pass "checkout: no move -> no line"
 lock_for "$CO/other" skill-authoring
 [[ "$(bodies "$(co "$CO/main" "$CO/other" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
   && pass "checkout: compact, another repository's lock is not read" || fail "checkout: another repository's lock was read"
-rm "$CO/main/.kerby/rulebooks.lock" "$CO/a wt/.kerby/rulebooks.lock"
+rm "$CO/main/.kerby/rulebooks.lock"
 co "$CO/main" "$CO/a wt" compact | grep -q '^No .kerby/rulebooks.lock here' \
   && pass "checkout: compact, no lock in either checkout -> the load nudge" || fail "checkout: no nudge without any lock"
 rm -rf "$CO"

@@ -210,9 +210,10 @@ HITS=$( { awk '
     # git abbreviation length, so exempting it hid a real SHA. An RGBA literal is
     # therefore a false positive here — visible and fixable, which is the trade
     # this guard makes everywhere over a silent miss.
+    # The repeats are written out: some mawk versions read `{6}` as plain text.
     shaline = line
-    gsub(/#[0-9a-fA-F]{6}([^0-9a-fA-F]|$)/, " ", shaline)
-    gsub(/#[0-9a-fA-F]{3,4}([^0-9a-fA-F]|$)/, " ", shaline)
+    gsub(/#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]([^0-9a-fA-F]|$)/, " ", shaline)
+    gsub(/#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]?([^0-9a-fA-F]|$)/, " ", shaline)
 
     # --- sha: hex token, 6-40 chars, containing BOTH a digit and a hex letter.
     # The digit keeps English words spelled in hex letters out ("defaced"); the

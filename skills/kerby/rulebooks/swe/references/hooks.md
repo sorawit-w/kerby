@@ -53,12 +53,12 @@ Makes BOOTSTRAP §3's high-stakes path override **[enforced-partial]** instead o
 
 ---
 
-### PreToolUse → git commit (three independent hooks)
+### PreToolUse → git commit (four independent hooks)
 
-Three hooks register on `Bash` running `git commit`, and run independently — a
-hard floor from `base`, swe's own soft advisory, and (v2.13.0) swe's commit-time
-STATUS.md provenance check. Before v9.3 the first two lived in one bundled script;
-they are now cleanly separated.
+Four hooks register on `Bash` running `git commit`, and run independently — a
+hard floor from `base`, swe's own soft advisory, and swe's two commit-time blocks:
+STATUS.md provenance (v2.13.0) and knowledge index freshness (v2.26.0). Before v9.3
+the first two lived in one bundled script; they are now cleanly separated.
 
 These commit checks, and `protect-git.sh`, start in the `.cwd` of the tool call: in a
 worktree session the harness can run a hook in the main checkout while the command runs

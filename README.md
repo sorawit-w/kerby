@@ -220,7 +220,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.17.3` — swe 2.28.3: in a worktree session, the session start hooks now show and prepare the project state of that worktree, not of the main checkout.
+Current release: `10.17.3` — swe 2.28.3: the rules come back after a compaction also when the session had moved into a subfolder, and session start shows the state of the worktree where you work.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests
