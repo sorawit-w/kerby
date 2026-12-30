@@ -745,6 +745,34 @@ run_form "cd $CLEANC || true; git commit -m x" "$REPO"; rc=$?
 [[ "$rc" -eq 0 ]] && pass "no false block: conditional cd to a CLEAN repo does not block" \
                   || fail "false block: scanned the caller's index for a commit elsewhere (got $rc)"
 
+# --- K4. The payload's .cwd decides, not the hook process's own directory -----
+# In a worktree session the harness can run the hook in the main checkout while the
+# command runs in the worktree; scanning the process's index let the secret through.
+want_cwd() { # $1=want rc  $2=label  $3=process dir  $4=.cwd (raw JSON value)  $5=command
+  local rc=0
+  ( cd "$3" && printf '{"cwd":%s,"tool_input":{"command":"%s"}}' "$4" "$5" \
+      | PATH="$BIN_NO" bash "$HOOK" >/dev/null 2>&1 ) || rc=$?
+  [[ "$rc" -eq "$1" ]] && pass ".cwd: $2" || fail ".cwd: $2 (got $rc, want $1)"
+}
+CM="$TMP/cwd main"; mkdir -p "$CM"; git -C "$CM" init -q   # a space in the path, on purpose
+git -C "$CM" -c user.email=t@t.t -c user.name=t -c commit.gpgsign=false commit -q --allow-empty -m init
+CW="$TMP/cwd wt"; git -C "$CM" worktree add -q -b feat/wt "$CW"
+echo "const k = \"${FAKE_KEY}\";" > "$CW/secret.js"; git -C "$CW" add secret.js
+want_cwd 2 "process in the main checkout, secret staged in the worktree -> blocked" "$CM" "\"$CW\"" "git commit -m x"
+want_cwd 0 "process in the worktree with the secret, clean main checkout -> allowed" "$CW" "\"$CM\"" "git commit -m x"
+for bad in null '""' "\"$TMP/gone\"" "\"$CW/secret.js\"" 7; do
+  want_cwd 2 "$bad keeps the process directory (secret -> blocked)" "$CW" "$bad" "git commit -m x"
+  want_cwd 0 "$bad keeps the process directory (clean -> allowed)" "$CM" "$bad" "git commit -m x"
+done
+# A relative `cd` or `-C` starts from .cwd. Each parent holds a `repo`; only one has
+# the secret, so resolving from the wrong parent gives the wrong answer.
+mkdir -p "$TMP/pa/repo" "$TMP/pb/repo"; git -C "$TMP/pa/repo" init -q; git -C "$TMP/pb/repo" init -q
+cp "$CW/secret.js" "$TMP/pa/repo/"; git -C "$TMP/pa/repo" add secret.js
+for c in "cd repo && git commit -m x" "git -C repo commit -m x"; do
+  want_cwd 2 "relative target resolves from .cwd -> blocked: $c" "$TMP/pb" "\"$TMP/pa\"" "$c"
+  want_cwd 0 "relative target resolves from .cwd -> allowed: $c" "$TMP/pa" "\"$TMP/pb\"" "$c"
+done
+
 # --- L. Matcher parity with swe's protect-git.sh ------------------------------
 # base cannot depend on swe (base is the floor), so the commit matcher is
 # duplicated. A regex literal is a constant, so the duplication is mechanically

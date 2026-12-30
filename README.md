@@ -220,7 +220,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.17.1` — swe 2.28.1: only the developer removes a blocker, in ordinary work as in `kerby compact-status`. An agent that sees progress rewords it and says so.
+Current release: `10.17.2` — base 1.3.2, swe 2.28.2: in a worktree session, the commit checks (secret scan included) now look at the checkout where the command runs, not at the main one.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

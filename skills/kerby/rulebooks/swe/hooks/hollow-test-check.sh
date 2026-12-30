@@ -32,6 +32,12 @@ case ",${CODING_RULES_HOOK_DISABLED:-}," in
   *,hollow-test-check,*|*,pre-commit-check,*) exit 0 ;;
 esac
 
+# The command runs in the payload's .cwd, which is not always this process's own
+# directory: in a worktree session the harness can run hooks in the main checkout.
+# No usable .cwd -> stay here.
+CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
+[[ -d "$CWD" ]] && cd -- "$CWD" >/dev/null 2>&1
+
 # Hollow-test heuristic (soft) — statically surface the "green run that proves
 # nothing" fakes validation.md names: focused/disabled test markers and
 # always-true assertions, in ADDED lines of staged test files only. Added-only

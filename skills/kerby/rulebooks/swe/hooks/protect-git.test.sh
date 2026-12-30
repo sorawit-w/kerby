@@ -28,7 +28,7 @@ repo_with_commit() { # $1 = dir, $2 = branch to end on
   return 0
 }
 
-# The hook reads the current branch of the folder it runs in. Run every string case in
+# These payloads name no .cwd, so the hook reads the branch of the folder it runs in. Run every string case in
 # a throwaway repo on a feature branch, so the branch of this checkout decides nothing.
 repo_with_commit "$TMPROOT/strings" feat/x
 cd "$TMPROOT/strings" || { echo "FAIL: could not cd to the throwaway repo"; exit 1; }
@@ -463,6 +463,37 @@ for rq in 'true >"x" && git commit --allow-empty -m z' \
                     || fail "#48 quoted redirection filename: '$rq' (got $RC)"
 done
 
+
+
+# --- The payload's .cwd decides, not the hook process's own directory ---------
+# In a worktree session the harness can run the hook in the main checkout while the
+# command runs in the worktree; only .cwd says where.
+run_cwd() { # $1 = process dir, $2 = .cwd (raw JSON value), $3 = command -> sets RC
+  printf '{"cwd":%s,"tool_input":{"command":%s}}' "$2" "$(printf '%s' "$3" | jq -Rs .)" \
+    | ( cd "$1" && bash "$HOOK" ) >/dev/null 2>&1
+  RC=$?
+}
+want_cwd() { # $1 = want rc, $2 = label, $3.. = run_cwd args
+  local want="$1" label="$2"; shift 2
+  run_cwd "$@"
+  [[ "$RC" -eq "$want" ]] && pass ".cwd: $label" || fail ".cwd: $label (got $RC, want $want)"
+}
+M="$TMPROOT/cwd main"; repo_with_commit "$M" main   # a space in the path, on purpose
+W="$TMPROOT/cwd wt"; git -C "$M" worktree add -q -b feat/wt "$W"
+want_cwd 0 "process on main, command in a feature worktree -> allowed" "$M" "\"$W\"" "git commit -m x"
+want_cwd 2 "process in a feature worktree, command on main -> blocked" "$W" "\"$M\"" "git commit -m x"
+for bad in null '""' "\"$TMPROOT/gone\"" "\"$M/f\"" 7; do
+  want_cwd 2 "$bad keeps the process directory (main -> blocked)" "$M" "$bad" "git commit -m x"
+  want_cwd 0 "$bad keeps the process directory (feature -> allowed)" "$W" "$bad" "git commit -m x"
+done
+# A relative `cd` or `-C` starts from .cwd. Each parent holds a `repo` on the other
+# kind of branch, so resolving from the wrong parent gives the wrong answer.
+mkdir -p "$TMPROOT/pa" "$TMPROOT/pb"
+repo_with_commit "$TMPROOT/pa/repo" main; repo_with_commit "$TMPROOT/pb/repo" feat/x
+for c in "cd repo && git commit -m x" "git -C repo commit -m x"; do
+  want_cwd 2 "relative target resolves from .cwd -> blocked: $c" "$TMPROOT/pb" "\"$TMPROOT/pa\"" "$c"
+  want_cwd 0 "relative target resolves from .cwd -> allowed: $c" "$TMPROOT/pa" "\"$TMPROOT/pb\"" "$c"
+done
 
 echo "---"
 

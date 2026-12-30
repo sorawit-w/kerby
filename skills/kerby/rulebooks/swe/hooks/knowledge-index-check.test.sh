@@ -201,5 +201,20 @@ reindex
 printf 'knowledge:\n  enabled: false\n' > "$REPO/agent-context.yaml"
 (cd "$REPO" && bash "$REINDEX" --print >/dev/null 2>&1); [[ $? -eq 3 ]] && pass "--print exits 3 when opted out" || fail "--print opt-out exit code is not 3"
 
+# The payload's .cwd decides which repo is checked, not the hook process's own
+# directory (a worktree session can run the hook in the main checkout).
+want_cwd() { # $1=want rc  $2=label  $3=process dir  $4=.cwd (raw JSON value)
+  local rc=0
+  ( cd "$3" && printf '{"cwd":%s,"tool_input":{"command":"git commit -m x"}}' "$4" | bash "$HOOK" >/dev/null 2>&1 ) || rc=$?
+  [[ "$rc" -eq "$1" ]] && pass ".cwd: $2" || fail ".cwd: $2 (got $rc, want $1)"
+}
+new_repo; CLEAN_REPO="$REPO"
+new_repo; entry alpha "Alpha"; add .kerby/knowledge/alpha.md
+want_cwd 2 "stale index in the command's checkout -> blocked" "$CLEAN_REPO" "\"$REPO\""
+want_cwd 0 "stale index only in the process directory -> allowed" "$REPO" "\"$CLEAN_REPO\""
+for bad in null '""' "\"$TMP/gone\""; do
+  want_cwd 2 "$bad keeps the process directory" "$REPO" "$bad"
+done
+
 echo
 if [[ $FAILS -eq 0 ]]; then echo "ALL PASS"; exit 0; else echo "$FAILS FAILURE(S)"; exit 1; fi
