@@ -14,6 +14,25 @@ FAILS=0
 pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1"; FAILS=$((FAILS + 1)); }
 
+TMPROOT=$(mktemp -d)
+trap 'rm -rf "$TMPROOT"' EXIT
+
+repo_with_commit() { # $1 = dir, $2 = branch to end on
+  git -c init.defaultBranch=main init -q "$1"
+  git -C "$1" config user.email t@t.t
+  git -C "$1" config user.name t
+  echo x > "$1/f"
+  git -C "$1" add -A
+  git -C "$1" -c commit.gpgsign=false commit -qm init
+  [[ "$2" != "main" ]] && git -C "$1" checkout -q -b "$2"
+  return 0
+}
+
+# The hook reads the current branch of the folder it runs in. Run every string case in
+# a throwaway repo on a feature branch, so the branch of this checkout decides nothing.
+repo_with_commit "$TMPROOT/strings" feat/x
+cd "$TMPROOT/strings" || { echo "FAIL: could not cd to the throwaway repo"; exit 1; }
+
 run() { # $1 = command string -> sets RC
   printf '{"tool_input":{"command":%s}}' "$(printf '%s' "$1" | jq -Rs .)" | bash "$HOOK" >/dev/null 2>&1
   RC=$?
@@ -137,22 +156,8 @@ printf '{"tool_input":{"command":""}}' | bash "$HOOK" >/dev/null 2>&1
 [[ "$?" -eq 0 ]] && pass "empty command exits 0" || fail "empty command should exit 0"
 
 # --- Commit-on-protected-branch gate (needs real git state) ------------------
-# The string-only harness above can't control the current branch; the commit
-# gate reads `git branch --show-current`, so create real throwaway repos.
-TMPROOT=$(mktemp -d)
-trap 'rm -rf "$TMPROOT"' EXIT
-
-repo_with_commit() { # $1 = dir, $2 = branch to end on
-  git -c init.defaultBranch=main init -q "$1"
-  git -C "$1" config user.email t@t.t
-  git -C "$1" config user.name t
-  echo x > "$1/f"
-  git -C "$1" add -A
-  git -C "$1" -c commit.gpgsign=false commit -qm init
-  [[ "$2" != "main" ]] && git -C "$1" checkout -q -b "$2"
-  return 0
-}
-
+# The string cases above all run on one feature branch; the commit gate reads
+# `git branch --show-current`, so each case here gets its own repo and branch.
 run_in() { # $1 = dir, $2 = command -> sets RC
   printf '{"tool_input":{"command":%s}}' "$(printf '%s' "$2" | jq -Rs .)" \
     | ( cd "$1" && bash "$HOOK" ) >/dev/null 2>&1

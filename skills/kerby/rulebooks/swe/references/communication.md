@@ -66,7 +66,7 @@ This governs things you noticed in code you did not touch. Work you deliberately
 
 - **Only `.kerby/memory.log` exists** (an empty `.kerby/memory/` counts as absent) → keep using it, by § The old layout below.
 - **Anything else** → the folder. A folder that holds an entry wins over an old `logTo` in `agent-context.yaml`.
-- **Both exist** → write to the folder and leave `memory.log` **frozen**: no edit, no pointer line, no deletion. Another branch may still append to it, and an unchanged file cannot conflict. `kerby swe migrate-log` moves the old entries into the folder when the team is ready.
+- **Both exist** → write to the folder and leave `memory.log` **frozen**: no edit, no pointer line, no deletion. Another branch may still append to it, and an unchanged file cannot conflict. `kerby migrate-log` moves the old entries into the folder when the team is ready.
 
 Never start the folder in a project that has only `memory.log`; moving is the developer's decision, made with that command.
 
@@ -80,7 +80,7 @@ It is tracked and committed, not machine-local. It is how a project's history fo
 git diff --no-renames --name-status --diff-filter=a $(git merge-base <base> HEAD) -- .kerby/memory/
 ```
 
-It must print nothing. A line means an entry that was already on the base branch was edited, renamed or deleted: restore it, and write the correction as a new entry. (After `migrate-log`, the same rule covers the entries it created.)
+It must print nothing, except an edit that the developer confirmed (**After it lands**, above): name that one in your report. Any other line means an entry that was already on the base branch was edited, renamed or deleted: restore it, and write the correction as a new entry. (After `migrate-log`, the same rule covers the entries it created.)
 
 **An old branch that still appends to a deleted `memory.log`** gives a conflict: deleted on one side, changed on the other. Keep the deletion, and move each entry that only the branch has into its own file, named from its own timestamp. In a short log, where one entry is more than half of the text, git can read the deletion as a rename instead and put the branch's entry at the end of that entry's file, sometimes without a conflict. The check above shows that file as `M`: restore it, and move the branch's entry out the same way.
 
@@ -135,6 +135,8 @@ Only create `.kerby/BLOCKERS.md` when there is an actual blocker. Track using: p
 **After any merge that touched STATUS.md, regenerate it — do not rely on getting a conflict.** Git merges non-overlapping edits cleanly, so two machines editing different sections produce a hybrid snapshot with no conflict at all: a status that was never true on either side, arriving silently. Never hand-merge it. Regenerate it before it lands: when the base has moved and also touched STATUS.md, bring the base into your branch — or stop a local merge before it commits — and regenerate there, so the copy that lands passes (above). If a hybrid reached the base anyway, it is a stale line like any other, fixed by the next work that lands there. Regeneration is never a reason to land state files alone.
 
 **Rewrite it by reading, not by recalling.** "Regenerate from current state" is two different acts, and only one of them is correct: open the sources and read them back, or type what you remember. The second is what fails. A file you wrote an hour ago feels known rather than lookup-able, so **a fact you authored yourself is exactly the one to re-read** — the § Accuracy rule ("if you have not read a file, do not reference its contents") covers your own prior output too, and that is the reading under which it is most often skipped.
+
+**A file that has grown long** is cut with the developer, not in passing: `kerby compact-status` accounts for every line it removes and asks first. For that command, this section holds the rules, `scripts/check-status-provenance.sh <draft>` is the check, a lasting decision or lesson becomes a proposed knowledge entry (`knowledge-management.md` § The Proposal Workflow), and open work that is not next goes where `guardrails.md` § Where a finding goes says. State files do not land alone (above), so say that the rewrite lands with the next change.
 
 ---
 

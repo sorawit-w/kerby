@@ -3,6 +3,7 @@
 #
 #   migrate-log.sh           report what would happen; change nothing
 #   migrate-log.sh --apply   do it: write the files, prove them, delete the log
+#   migrate-log.sh --check   only the first checks, silent when they pass; for migrate-offer.sh
 #
 # Run it from the directory that holds .kerby/. It never commits.
 #
@@ -28,8 +29,10 @@ export LC_ALL=C          # awk must count bytes, and names must sort the same ev
 LOG=.kerby/memory.log
 DIR=.kerby/memory
 
+CHECK=""; APPLY=""
 case "${1:-}" in
-  "") APPLY="" ;;
+  "") ;;
+  --check) CHECK=1 ;;
   --apply) APPLY=1 ;;
   *) echo "usage: migrate-log.sh [--apply]" >&2; exit 2 ;;
 esac
@@ -123,12 +126,19 @@ entries() { # $1 = mode; the log on stdin
 git rev-parse --verify -q HEAD >/dev/null 2>&1 || stop "this is not a git repository with a commit."
 [[ -L .kerby || -L "$LOG" ]] && stop "$LOG is a symbolic link, or .kerby is."
 [[ -f "$LOG" ]] || stop "No $LOG here. Run this from the directory that holds .kerby/."
-dirty=$(git status --porcelain --untracked-files=normal) || stop "git status failed."
+# `kerby load` writes this file. While it is untracked it is local to this machine and says
+# nothing about the log; a tracked one that changed, or whose deletion is staged,
+# still counts.
+LOCK=.kerby/rulebooks.lock
+SKIP=()
+git ls-files --error-unmatch "$LOCK" >/dev/null 2>&1 || git cat-file -e "HEAD:./$LOCK" 2>/dev/null || SKIP=(":(exclude)$LOCK")
+dirty=$(git status --porcelain --untracked-files=all -- :/ ${SKIP[@]+"${SKIP[@]}"}) || stop "git status failed."
 [[ -z "$dirty" ]] || stop "the working tree is not clean. Commit or remove these first:
 $(printf '%s\n' "$dirty" | sed -n '1,10p')"
 marker=$(grep -nE '^(<<<<<<<|>>>>>>>)( |$)' "$LOG" | sed -n '1s/:.*//p')
 [[ -z "$marker" ]] || stop "$LOG has a conflict marker at line $marker. Resolve it first, and keep every entry."
 [[ -L "$DIR" ]] && stop "$DIR is a symbolic link."
+[[ -z "$CHECK" ]] || exit 0
 
 TRACKED=""; git ls-files --error-unmatch "$LOG" >/dev/null 2>&1 && TRACKED=1
 
@@ -201,7 +211,7 @@ echo "Branches checked: $(wc -l < "$TMP/branches" | tr -d ' ')"
 sed -n '1,40s/^/  /p' "$TMP/branches"
 [[ $(wc -l < "$TMP/branches") -gt 40 ]] && echo "  ... and more; 'git branch -a' lists them all"
 echo "Only fetched branches can be checked. Remotes to fetch first: $(git remote | tr '\n' ' ')"
-[[ -z "$TRACKED" && "$IGNORED" -lt "$COUNT" ]] && echo "WARNING: $LOG is not tracked by git, but git will see the new files. Once committed, everyone who can read this repository can read them. To keep them on this machine, first add $DIR/ to $(git rev-parse --git-path info/exclude); a change to .gitignore would leave the working tree not clean."
+[[ -z "$TRACKED" && "$IGNORED" -lt "$COUNT" ]] && echo "WARNING: $LOG is not tracked by git, but git will see the new files. Once committed, everyone who can read this repository can read them. To keep them on this machine, first add $(git rev-parse --show-prefix)$DIR/ to $(git rev-parse --git-path info/exclude); a change to .gitignore would leave the working tree not clean."
 if [[ -z "$APPLY" ]]; then
   echo "Nothing was changed. Run again with --apply to migrate."
   exit 0

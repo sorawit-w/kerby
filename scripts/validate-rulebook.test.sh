@@ -473,6 +473,24 @@ else
   fail "E13 hooks — expected non-zero exit + 'E13', got exit $RC: $OUT"
 fi
 
+# `migrate-log` and `compact-status` reserved at v10.17.0 — both maintain engine state
+# (the log, STATUS.md), so a rulebook declaring either must fail E13. The same
+# fixture with a free name validates, so the name alone is what fails.
+for name in migrate-log compact-status free-name; do
+  TMP_E13S="$(mktemp -d)"
+  cp -R "$FIXTURES/valid-commands/." "$TMP_E13S/"
+  sed -E "s/^name = .*/name = \"$name\"/" "$FIXTURES/valid-commands/rulebook.toml" > "$TMP_E13S/rulebook.toml"
+  run "$TMP_E13S"
+  rm -rf "$TMP_E13S"
+  if [[ "$name" == free-name ]]; then
+    [[ "$RC" -eq 0 ]] && pass "the same rulebook with a free command name validates" || fail "E13 control — got exit $RC: $OUT"
+  elif [[ "$RC" -ne 0 ]] && echo "$OUT" | grep -q "E13.*reserved engine command"; then
+    pass "E13 rejects a rulebook declaring reserved '$name'"
+  else
+    fail "E13 $name — expected non-zero exit + 'E13', got exit $RC: $OUT"
+  fi
+done
+
 # --- git_hook (contract 2, additive) -----------------------------------------
 # The name check and the required-enforcer check are INDEPENDENT. They were an
 # elif chain once, so an unknown hook name warned and then SWALLOWED the error:

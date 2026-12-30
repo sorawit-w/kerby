@@ -6,7 +6,7 @@
 # uniform confinement, no builtin exemption.
 # Contract: docs/rulebook-contract.md (contract 2).
 id = "swe"
-version = "2.27.0"
+version = "2.28.0"
 contract = 2
 accepts = ["git_change"]
 extends = ["base"]
@@ -217,8 +217,3 @@ description = "Static conformance audit of the project against the loaded corpus
 name = "prepare"
 body = "commands/prepare.md"
 description = "Onboard an existing repo: populate kerby's context artifacts from code and git history, diff-and-confirm on every write."
-
-[[command]]
-name = "migrate-log"
-body = "commands/migrate-log.md"
-description = "Move an old .kerby/memory.log into one file per entry under .kerby/memory/; reports first, changes files only on a yes."

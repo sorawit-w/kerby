@@ -80,7 +80,19 @@
     "should_trigger": true
   },
   {
+    "query": "move my kerby memory.log to the new folder",
+    "should_trigger": true
+  },
+  {
+    "query": "shorten .kerby/STATUS.md with kerby",
+    "should_trigger": true
+  },
+  {
     "query": "add a pre-commit hook to this repo",
+    "should_trigger": false
+  },
+  {
+    "query": "shorten this weekly status report for my manager",
     "should_trigger": false
   }
 ]

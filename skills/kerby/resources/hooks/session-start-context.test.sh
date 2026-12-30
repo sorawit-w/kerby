@@ -416,6 +416,28 @@ printf 'free text only\n' > "$R/.kerby/memory/2026-10/2026-10-01T0000Z-no-task.m
 run_ml "$R" | grep -qx 'DATA> 2026-10-01T0000Z-no-task.md | (no Task line)' && pass "an entry with no Task line is still listed" || fail "entry with no Task line not listed"
 rm -rf "$ML"
 
+# 13. The size hint (10.17.0): STATUS.md is read whole in every session, so one line
+#     says when it is over 8,000 bytes. The limit counts bytes, not characters.
+SZ=$(mktemp -d); mkdir -p "$SZ/.kerby"
+sized() { # $1 = bytes to write -> the hook's output
+  head -c "$1" /dev/zero | tr '\000' 'x' > "$SZ/.kerby/STATUS.md"
+  (cd "$SZ" && HOME="$HOME_T" bash "$HOOK" </dev/null 2>"$SZ/err")
+}
+HINT='current position'
+for n in 1 7999 8000; do
+  sized "$n" | grep -q "$HINT" && fail "size hint fired at $n bytes" || pass "no size hint at $n bytes"
+done
+OUT_SZ=$(sized 8001)
+[[ $(echo "$OUT_SZ" | grep -c "$HINT") -eq 1 ]] && echo "$OUT_SZ" | grep "$HINT" | grep -q '8001 bytes' \
+  && pass "8001 bytes → one hint line with the size" || fail "size hint wrong at 8001 bytes: $(echo "$OUT_SZ" | grep "$HINT")"
+[[ ! -s "$SZ/err" ]] && pass "size hint: stderr clean" || fail "size hint wrote to stderr: $(cat "$SZ/err")"
+echo "$OUT_SZ" | grep "$HINT" | grep -q 'kerby compact-status' && pass "the hint names the engine command" || fail "the hint names no command"
+awk 'BEGIN { for (i = 0; i < 2700; i++) printf "ก" }' > "$SZ/.kerby/STATUS.md"   # 2,700 characters, 8,100 bytes
+(cd "$SZ" && HOME="$HOME_T" bash "$HOOK" </dev/null) | grep "$HINT" | grep -q '8100 bytes' && pass "the limit counts bytes, not characters" || fail "a multi-byte file was not measured in bytes"
+rm "$SZ/.kerby/STATUS.md"
+(cd "$SZ" && HOME="$HOME_T" bash "$HOOK" </dev/null) | grep -q "$HINT" && fail "size hint without a STATUS.md" || pass "no STATUS.md → no size hint"
+rm -rf "$SZ"
+
 echo "---"
 if [[ "$FAILS" -eq 0 ]]; then
   echo "All assertions passed."

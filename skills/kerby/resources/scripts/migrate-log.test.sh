@@ -117,10 +117,34 @@ run --apply; [[ $RC -eq 0 && -f .kerby/memory/2026-05/2026-05-05T0505Z-undated.m
 repo; printf '*.log\n' > .gitignore; commit 2026-01-01T00:00:00Z init
 { printf 'Task: Undated first\n\n'; rec 2026-05-05T05:05:00Z "Dated"; } > .kerby/memory.log
 run; echo "$OUT" | grep -q '2026-05-05T0505Z-undated-first' && pass "no record before → the next dated record" || fail "leading undated: $OUT"
+# An exclude pattern with a slash is read from the repository root, so the advice must
+# carry the folder that holds .kerby/. Following it word for word is the test.
+repo; printf '*.log\n' > .gitignore; mkdir -p pkg/app/.kerby; commit 2026-01-01T00:00:00Z init; cd pkg/app || exit 1
+rec 2026-05-05T05:05:00Z "Nested" > .kerby/memory.log; run
+pattern=$(echo "$OUT" | sed -n 's/.*first add \([^ ]*\) to .*/\1/p'); file=$(echo "$OUT" | sed -n 's/.*first add [^ ]* to \([^;]*\);.*/\1/p')
+[[ "$pattern" == pkg/app/.kerby/memory/ && -f "$file" ]] && pass "a .kerby/ in a subfolder: the warning names the path from the repository root" || fail "subfolder advice: '$pattern' to '$file'"
+[[ -f "$file" ]] && echo "$pattern" >> "$file"; run
+[[ $RC -eq 0 ]] && ! echo "$OUT" | grep -q 'not tracked by git' && pass "a .kerby/ in a subfolder: following the warning works" || fail "subfolder advice does not work: rc=$RC $OUT"
 
 # 4. Every stop, and nothing changes.
 base() { repo; rec 2026-08-01T10:00:00Z "First change" > .kerby/memory.log; commit 2026-08-02T00:00:00Z init; }
 base; echo x > stray.txt;                                     stops "a dirty working tree" 'not clean'
+# One untracked path does not count: the lock that `load` writes. It says nothing about the log.
+LOCK=.kerby/rulebooks.lock
+base; echo '{}' > $LOCK; run --apply
+[[ $RC -eq 0 && ! -e .kerby/memory.log && -f $LOCK ]] && pass "an untracked rulebooks.lock does not stop it" || fail "untracked lock: rc=$RC $OUT"
+base; mkdir -p pkg; git mv .kerby pkg/.kerby; commit 2026-08-02T00:00:00Z m; cd pkg || exit 1; echo '{}' > $LOCK; run --apply
+[[ $RC -eq 0 ]] && pass "nor in a subfolder" || fail "untracked lock in a subfolder: rc=$RC $OUT"
+base; git rm -q --cached .kerby/memory.log; printf '*.log\n' > .gitignore; commit 2026-08-02T00:00:00Z g; echo '{}' > $LOCK; run --apply
+[[ $RC -eq 0 ]] && pass "nor beside an ignored log" || fail "untracked lock beside an ignored log: rc=$RC $OUT"
+base; echo '{}' > $LOCK; echo x > .kerby/other;               stops "the untracked lock and another file" 'other'
+base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; echo '{ }' > $LOCK; stops "a tracked and changed lock" 'rulebooks.lock'
+base; echo '{}' > $LOCK; git add $LOCK;                       stops "a staged new lock" 'rulebooks.lock'
+base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; git rm -q $LOCK; stops "a staged deletion of a lock" 'rulebooks.lock'
+base; echo '{}' > $LOCK; commit 2026-08-02T00:00:00Z k; git rm -q --cached $LOCK; stops "a staged deletion of a lock that is still on disk" 'rulebooks.lock'
+base; before=$(state); run --check
+[[ $RC -eq 0 && -z "$OUT" && "$(state)" == "$before" ]] && pass "--check passes silently and changes nothing" || fail "--check: rc=$RC $OUT"
+base; echo x > stray.txt; run --check; [[ $RC -eq 1 ]] && echo "$OUT" | grep -q 'not clean' && pass "--check stops where a run would" || fail "--check on a dirty tree: rc=$RC $OUT"
 base; printf '<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> other\n' >> .kerby/memory.log; commit 2026-08-02T00:00:00Z c; stops "conflict markers" 'conflict marker'
 base; mkdir -p .kerby/memory/2026-08; echo mine > .kerby/memory/2026-08/2026-08-01T1000Z-first-change.md; commit 2026-08-02T00:00:00Z e; stops "a file with the same name" '2026-08-01T1000Z-first-change.md'
 base; mkdir -p "$TMP/away$N"; ln -s "$TMP/away$N" .kerby/memory; commit 2026-08-02T00:00:00Z l; stops "a linked memory folder" 'symbolic link'
