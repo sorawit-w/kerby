@@ -159,19 +159,19 @@ print_rulebook() { # $1 = id; $2 = builtin | external
   done < <(eager_bodies "$dir")
 }
 
-# Usually one lock: this folder's. It is normally git-ignored, so a new worktree has none,
-# and then the start folder's counts. With both, the rules of both print: the hook cannot
-# tell a session that entered a worktree from one that only did `cd` into it, and a rule
-# printed for nothing costs less than a rule lost. With neither, the process folder's.
+# Three folders can hold the lock: the project folder in use, the start folder, and the
+# folder where this hook began. Usually they are one folder. A lock is normally git-ignored,
+# so a new worktree has none. The hook cannot tell a session that entered a worktree from
+# one that only did `cd` into it, and `/cd` to another project moves only the last folder.
+# So the rules of every lock print, each rulebook once: a rule printed for nothing costs
+# less than a rule lost, and a lock can only choose builtins.
 reinject_rules() {
   local dir lock flat sel sel_list id kind found="" before="" picks="" ids="" how=" exactly as \`kerby load\` did"
-  local dirs=(. "$START_DIR")
-  [[ -f ".kerby/rulebooks.lock" || -f "$START_DIR/.kerby/rulebooks.lock" ]] || dirs=("$PROC_DIR")
   echo "=== kerby: context was compacted — rulebook text re-injected (install-trusted, from $ROOT) ==="
-  for dir in "${dirs[@]}"; do
+  for dir in . "$START_DIR" "$PROC_DIR"; do   # the same folder again adds nothing
     lock="$dir/.kerby/rulebooks.lock"
     [[ -f "$lock" ]] || continue
-    found=1; before="$picks"
+    before="$picks"
     flat=$(tr -d '\n\r' < "$lock")
     sel=$(printf '%s' "$flat" \
       | sed -n 's/.*"selected"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' \
@@ -182,6 +182,8 @@ reinject_rules() {
       case " $picks " in *" $id:$kind "*) ;; *) picks="$picks $id:$kind" ;; esac
       case " $ids " in *" $id "*) ;; *) ids="$ids $id" ;; esac
     done
+    [[ -n "$found" && "$picks" != "$before" ]] && how=""
+    found=1
   done
   if [[ -z "$found" ]]; then
     echo "No .kerby/rulebooks.lock here — nothing to re-inject. Invoke the kerby skill (args: load) before the next edit."
@@ -190,9 +192,8 @@ reinject_rules() {
   fi
   sel_list=$(printf '%s' "${ids# }" | sed 's/ /, /g')
   [[ -n "$sel_list" ]] || sel_list='(none)'
-  [[ -n "$before" && "$before" != "$picks" ]] && how=""
   echo "The rules below govern this session$how — selection: base (floor) + $sel_list. If anything looks truncated, invoke kerby (args: reload)."
-  [[ -z "$how" ]] && echo "Two locks select different rulebooks, this project folder's and the start folder's, so the rules of both are here."
+  [[ -z "$how" ]] && echo "The locks of this project folder, the start folder and the hook's own folder select different rulebooks, so the rules of all of them are here."
   echo ""
   print_rulebook base builtin
   for id in $picks; do

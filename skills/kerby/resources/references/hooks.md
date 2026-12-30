@@ -58,15 +58,16 @@ can be in the main checkout. So the three SessionStart hooks below first find th
 
 When the folder in use is not the one where the hook process began, or not the start folder,
 one `DATA>` line names it. A session that was started in a subfolder uses that subfolder as its
-project folder, so it does not find a lock in the repository root.
+project folder, so it does not find a lock in the repository root. After `/cd` to another
+project, `STATUS.md` and the log are still those of the project where the session started.
 
 What git does not carry into a new worktree:
 
-- **`.kerby/rulebooks.lock`** — when the worktree has none, the lock of the start folder
-  counts, so the rules still come back after a compaction. When both have one and they select
-  different rulebooks, the rules of both come back. The hook cannot tell a session that
-  entered a worktree from one that only did `cd` into it. When neither has one, the lock of
-  the folder where the hook process began counts.
+- **`.kerby/rulebooks.lock`** — after a compaction the hook reads the lock of the project folder
+  in use, of the start folder, and of the folder where the hook process began. So the rules
+  still come back in a worktree without a lock. When the locks select different rulebooks, the
+  rules of all of them come back: the hook cannot tell which selection the session wants, and
+  a rule printed for nothing costs less than a rule lost. A lock can only choose builtins.
 - **`agent-context.yaml`** — when the worktree has none, an opt-out in the start folder counts.
 - **`STATUS.md` and the log, in a project that ignores `.kerby/`** — a worktree session does
   not show those of the main checkout. Read them there.
