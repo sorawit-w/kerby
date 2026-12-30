@@ -431,7 +431,7 @@ OUT_SZ=$(sized 8001)
 [[ $(echo "$OUT_SZ" | grep -c "$HINT") -eq 1 ]] && echo "$OUT_SZ" | grep "$HINT" | grep -q '8001 bytes' \
   && pass "8001 bytes → one hint line with the size" || fail "size hint wrong at 8001 bytes: $(echo "$OUT_SZ" | grep "$HINT")"
 [[ ! -s "$SZ/err" ]] && pass "size hint: stderr clean" || fail "size hint wrote to stderr: $(cat "$SZ/err")"
-echo "$OUT_SZ" | grep "$HINT" | grep -qiE 'swe|compact-status' && fail "the hint names a rulebook or its command" || pass "the hint names no rulebook command"
+echo "$OUT_SZ" | grep "$HINT" | grep -q 'kerby compact-status' && pass "the hint names the engine command" || fail "the hint names no command"
 awk 'BEGIN { for (i = 0; i < 2700; i++) printf "ก" }' > "$SZ/.kerby/STATUS.md"   # 2,700 characters, 8,100 bytes
 (cd "$SZ" && HOME="$HOME_T" bash "$HOOK" </dev/null) | grep "$HINT" | grep -q '8100 bytes' && pass "the limit counts bytes, not characters" || fail "a multi-byte file was not measured in bytes"
 rm "$SZ/.kerby/STATUS.md"

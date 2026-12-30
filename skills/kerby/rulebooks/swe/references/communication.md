@@ -66,7 +66,7 @@ This governs things you noticed in code you did not touch. Work you deliberately
 
 - **Only `.kerby/memory.log` exists** (an empty `.kerby/memory/` counts as absent) → keep using it, by § The old layout below.
 - **Anything else** → the folder. A folder that holds an entry wins over an old `logTo` in `agent-context.yaml`.
-- **Both exist** → write to the folder and leave `memory.log` **frozen**: no edit, no pointer line, no deletion. Another branch may still append to it, and an unchanged file cannot conflict. `kerby swe migrate-log` moves the old entries into the folder when the team is ready.
+- **Both exist** → write to the folder and leave `memory.log` **frozen**: no edit, no pointer line, no deletion. Another branch may still append to it, and an unchanged file cannot conflict. `kerby migrate-log` moves the old entries into the folder when the team is ready.
 
 Never start the folder in a project that has only `memory.log`; moving is the developer's decision, made with that command.
 
@@ -136,7 +136,7 @@ Only create `.kerby/BLOCKERS.md` when there is an actual blocker. Track using: p
 
 **Rewrite it by reading, not by recalling.** "Regenerate from current state" is two different acts, and only one of them is correct: open the sources and read them back, or type what you remember. The second is what fails. A file you wrote an hour ago feels known rather than lookup-able, so **a fact you authored yourself is exactly the one to re-read** — the § Accuracy rule ("if you have not read a file, do not reference its contents") covers your own prior output too, and that is the reading under which it is most often skipped.
 
-**A file that has grown long** is cut with the developer, not in passing: `kerby swe compact-status` accounts for every line it removes and asks first.
+**A file that has grown long** is cut with the developer, not in passing: `kerby compact-status` accounts for every line it removes and asks first. For that command, this section holds the rules, `scripts/check-status-provenance.sh <draft>` is the check, a lasting decision or lesson becomes a proposed knowledge entry (`knowledge-management.md` § The Proposal Workflow), and open work that is not next goes where `guardrails.md` § Where a finding goes says. State files do not land alone (above), so say that the rewrite lands with the next change.
 
 ---
 

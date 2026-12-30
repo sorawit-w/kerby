@@ -138,7 +138,7 @@ registration state (D3/D4) instead of prose assertions.
 | `SKILL.md` sub-command flows (`load`/`reload`/`status`/`install`/`uninstall`/`prepare`/`audit`) | `load`/`reload`/`status` rewritten in Phase 3 to run through manifests; the rest untouched |
 | `scripts/check-skill-compat.py`; `skills/kerby/rulebooks/swe/scripts/check-plan-gate-parity.sh` (relocated under the swe rulebook in v9.5.1 — it checks swe's own plan-gate constants, so it travels with the rulebook, not the repo) | validator ships in the skill bundle at `resources/scripts/validate-rulebook.py` (repo `scripts/` does not travel with the plugin), tested by repo-level `scripts/validate-rulebook.test.sh` |
 | `templates/*` (6), `agent-context.schema.yaml`, `scripts/validate-agent-context.ts` | project-scaffolding machinery |
-| `.kerby/` conventions (memory/ or an old memory.log, STATUS.md, knowledge/, BLOCKERS.md) | state preservation |
+| `.kerby/` conventions (memory/ or an old memory.log, STATUS.md, knowledge/, BLOCKERS.md) | state preservation; `resources/commands/migrate-log.md` (with `resources/scripts/migrate-log.sh`) and `resources/commands/compact-status.md` maintain the log and STATUS.md with any rulebook |
 | `assets/*.svg`, README, CLAUDE.md, VOICE.md | docs/meta |
 | **NEW:** `rulebooks.lock` (JSON, consuming-project root) | D17 pin + hash entries; §6 of the handoff |
 

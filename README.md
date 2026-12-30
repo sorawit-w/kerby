@@ -64,7 +64,8 @@ kerby is two things, deliberately separated:
 - **An engine** — domain-blind machinery that loads rulebooks, validates them, pins trust,
   registers guardrail hooks, and renders verdicts. It knows GATE → WEIGH → VERDICT and
   nothing else. Its commands: `load`, `unload`, `reload`, `status`, `install`,
-  `uninstall`, `rulebooks list|create`, `commands`, `hooks`, `check-updates`.
+  `uninstall`, `rulebooks list|create`, `commands`, `hooks`, `check-updates`,
+  `migrate-log`, `compact-status`.
 - **Rulebooks** — self-contained folders (a `rulebook.toml` manifest + prose rules +
   hooks + commands) that carry the actual judgment. Copy a folder, get a governed domain.
   Three ship built in: **`base`**, the universal floor that rides under every rulebook (no
@@ -161,6 +162,8 @@ npx skills add sorawit-w/kerby
 /kerby commands    # list every command the current selection provides
 /kerby hooks         # read-only: what `install` would register, and what is bound now
 /kerby check-updates # freshness report: engine version fetched, builtins offline, only locally-approved pinned remotes fetched; writes only ~/.claude/kerby/last-check-updates
+/kerby migrate-log    # move an old .kerby/memory.log into one file per entry
+/kerby compact-status # cut a long .kerby/STATUS.md to the current position
 ```
 
 ### Selection model
@@ -217,7 +220,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.17.0` — swe 2.28.0: `kerby swe compact-status` cuts a long `.kerby/STATUS.md` to the current position and accounts for every line it removes; session start says when that file is over 8,000 bytes.
+Current release: `10.17.0` — swe 2.28.0: `kerby compact-status` cuts a long `.kerby/STATUS.md` to the current position and accounts for every line it removes; session start says when that file is over 8,000 bytes. `kerby migrate-log` is now an engine command too.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

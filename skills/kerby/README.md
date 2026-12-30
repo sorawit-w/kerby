@@ -27,7 +27,7 @@ None are required — `kerby` works on its own. They sharpen the edges where it 
 ## What it does
 
 - **Loads the selected rulebook's root body** (for `swe`, `rulebooks/swe/BOOTSTRAP.md`) into the current session via the `Read` tool, so the rules enter conversation context as a tool result (not a paraphrase).
-- **Engine sub-commands** routed via the `args` parameter: `load` (default), `unload`, `reload`, `status`, `install`, `uninstall`, `rulebooks list|create`, `commands`, `hooks`, `check-updates`. Loaded rulebooks add their own commands — the `swe` rulebook provides `prepare` and `audit` ([its README](rulebooks/swe/README.md) documents them).
+- **Engine sub-commands** routed via the `args` parameter: `load` (default), `unload`, `reload`, `status`, `install`, `uninstall`, `rulebooks list|create`, `commands`, `hooks`, `check-updates`, `migrate-log`, `compact-status`. Loaded rulebooks add their own commands — the `swe` rulebook provides `prepare` and `audit` ([its README](rulebooks/swe/README.md) documents them).
 - **Per-project install** appends a single instruction line to your `CLAUDE.md` / `AGENTS.md` / `AI-CONTEXT.md` / `.cursorrules` so future sessions auto-invoke `kerby` at start. **Per-file confirmation required — never silent.**
 - **Compaction-safe.** Long sessions can strip earlier context; when the SessionStart hook is registered it re-injects each selected builtin's rules after a compaction by itself. `args: status` checks whether each selected rulebook's markers are still present (for the bundled `swe`, its BOOTSTRAP signatures; other rulebooks scan via their own manifest `[identity]`), `args: reload` re-injects them by hand — externals, or a harness without SessionStart.
 
@@ -66,6 +66,8 @@ The skill is invoked via `Skill` tool with `args: <sub-command>`. Defaults to `l
 | `hooks` | **Read-only.** Show what `install` would register — the Phase 2 candidate set, one row per enforcer with its tier, trigger, the checks it binds, and whether it is currently registered. Binding is reported against one named settings file (the project's `.claude/settings.local.json` by default; `--settings <path>` for another), because the same enforcer can be registered globally and absent locally. Orphaned registrations and missing scripts are listed too. Writes nothing. |
 | `install` | **Phase 1** — append the session-start instruction to your vendor agent-instruction files (`CLAUDE.md` / `AGENTS.md` / `AI-CONTEXT.md` / `.cursorrules`), per-file confirmation. **Phase 2 (optional)** — register `kerby`' Claude Code lifecycle hooks (`PreToolUse` + `SessionStart`) in your chosen settings file. Both phases are independently skippable; both show a diff and require explicit confirmation. |
 | `uninstall` | Mirror — Phase 1 removes the install line from vendor files; Phase 2 removes kerby-managed hook entries from your chosen settings file. Both phases optional, both confirmed. |
+| `migrate-log` | Move an old `.kerby/memory.log` into **one file per entry** under `.kerby/memory/`, so branches stop conflicting at the end of one file. A script does it: the first run only reports, and it stops when a fetched branch has entries that `HEAD` lacks. The log is deleted only after the new files are proven equal to it byte for byte. Never commits. |
+| `compact-status` | Rewrite a `.kerby/STATUS.md` that has grown long, so that it holds **only the current position**. Every removed line is listed with one reason, and decisions and open work get a proposed new home. A blocker or a question for a human goes only when you say so. Shows the new file and the diff, writes on a yes, never commits. |
 | `kerby swe prepare` *(rulebook command)* | Onboard an existing repo — populate kerby's context artifacts from code + git history, diff-and-confirm on every write. Full docs in the [swe README](rulebooks/swe/README.md#commands). |
 | `kerby swe audit` *(rulebook command)* | Read-only static conformance audit → HTML report under `.kerby/audits/`. Full docs in the [swe README](rulebooks/swe/README.md#commands). |
 
@@ -86,8 +88,8 @@ Slash command (recommended — unambiguous):
 /kerby swe prepare:knowledge  # prepare + force the .kerby/knowledge candidate pass
 /kerby swe audit    # conformance audit → HTML report (incremental)
 /kerby swe audit --full security  # whole-repo, security dimension only
-/kerby swe migrate-log  # move an old .kerby/memory.log into one file per entry
-/kerby swe compact-status  # cut a long .kerby/STATUS.md to the current position
+/kerby migrate-log  # move an old .kerby/memory.log into one file per entry
+/kerby compact-status  # cut a long .kerby/STATUS.md to the current position
 ```
 
 If no other installed plugin defines a `kerby` skill, the short form `/kerby` also resolves. The namespaced form is always unambiguous and recommended. Rulebook commands (`prepare`, `audit` — provided by the `swe` rulebook) are shown in their qualified `kerby <rulebook> <command>` form; the bare form (`/kerby audit`) also works while exactly one loaded rulebook provides that command (inference).
@@ -212,7 +214,8 @@ Two folders, two jobs — the v7 split made physical:
 
 - **`hooks/`** — the SessionStart services (`session-start-context.sh`, `knowledge-bootstrap.sh`, `context-bootstrap.sh`) plus knowledge tooling (`knowledge-reindex.sh`, `knowledge-lint.sh` — advisory `.kerby/knowledge/` integrity check; `--strict` to fail on findings).
 - **`templates/`** — the state templates (`STATUS.md`, `KNOWLEDGE.md`, `CONTEXT.md`) the services scaffold into a project's `.kerby/`.
-- **`scripts/validate-rulebook.py`** — the manifest/trust validator every `load` runs.
+- **`scripts/`** — `validate-rulebook.py`, the manifest/trust validator every `load` runs; the hook launcher; and `migrate-log.sh`, which does the work of `kerby migrate-log`.
+- **`commands/`** — the instructions for `migrate-log` and `compact-status`, read only when the command runs.
 - **`references/`** — engine docs: `hooks.md` (registration + lifecycle) and `multi-tool.md` (Claude Code / Codex / Cursor wiring).
 
 Rulebook-specific opinions (branching defaults, commit cadence, verification taste) and

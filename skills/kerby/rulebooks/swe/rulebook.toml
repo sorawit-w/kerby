@@ -217,13 +217,3 @@ description = "Static conformance audit of the project against the loaded corpus
 name = "prepare"
 body = "commands/prepare.md"
 description = "Onboard an existing repo: populate kerby's context artifacts from code and git history, diff-and-confirm on every write."
-
-[[command]]
-name = "migrate-log"
-body = "commands/migrate-log.md"
-description = "Move an old .kerby/memory.log into one file per entry under .kerby/memory/; reports first, changes files only on a yes."
-
-[[command]]
-name = "compact-status"
-body = "commands/compact-status.md"
-description = "Rewrite a long .kerby/STATUS.md to the current position; lists every removed line with a reason, writes only on a yes."

@@ -7,12 +7,17 @@ All notable changes to `kerby` are documented here. Format follows
 
 **swe 2.28.0 — a status file that grew into a history book gets cut back to the current position.** Every session is told to read `.kerby/STATUS.md`. Three real ones had reached about 28,000, 21,000 and 8,000 tokens, most of it finished work, and every session paid for it again. The rules already said position only. Nothing measured the file, and nobody deletes a thousand lines without knowing what is in them.
 
-- **New command `kerby swe compact-status`** (`rulebooks/swe/commands/compact-status.md`) — rewrites the file from current sources, by the rules in `references/communication.md` § Status Tracking. Every removed line is listed with one reason: finished, history, false now, or moved. Lasting decisions and open work get a proposed new home. A blocker or a question for a human stays until the developer says it may go. It shows the new file and the diff, writes on a yes, and does not commit.
-- **A size hint at session start** (`resources/hooks/session-start-context.sh`) — one line with the size when `STATUS.md` is over 8,000 bytes. It suggests; it never cuts.
+- **New engine command `kerby compact-status`** (`resources/commands/compact-status.md`) — rewrites the file by the note at the top of the status template, and by the stricter rules of a loaded rulebook when there are any. Every removed line is listed with one reason: finished, history, false now, or moved. Decisions and open work get a proposed new home. A blocker or a question for a human stays until the developer says it may go. It shows the new file and the diff, writes on a yes, and does not commit.
+- **`migrate-log` is an engine command: `kerby migrate-log`.** The log and `STATUS.md` are engine state, so the commands that maintain them work with any rulebook, and with none. The body is now `resources/commands/migrate-log.md` and the script `resources/scripts/migrate-log.sh`. What the command does is unchanged.
+- **A size hint at session start** (`resources/hooks/session-start-context.sh`) — one line with the size when `STATUS.md` is over 8,000 bytes. It names the command; it never cuts.
 - **`migrate-log` in a subfolder** — the advice to keep an ignored log private named a path that did not work when `.kerby/` is not at the repository root. It now carries the folder, and the test follows the advice word for word.
 - **The merged-entry check** (`communication.md` § Session Logging) allows an edit that the developer confirmed, which the rule above it already allowed.
 - **`skill-authoring` 1.2.2** — the README names the tree hash instead of a commit SHA, and `record-the-verdict` gives the command for a staged `SKILL.md` at the repository root.
 - **`protect-git.test.sh`** no longer depends on the branch of the checkout it runs from. It failed on `main`.
+
+**If you used `kerby swe migrate-log`:** that longer form is gone. Use `kerby migrate-log`.
+
+**If you wrote a rulebook:** `migrate-log` and `compact-status` are reserved names now. A rulebook that declares either as a command fails validation (E13) and does not load until the command is renamed.
 
 ## [10.16.0] — 2026-12-25
 
