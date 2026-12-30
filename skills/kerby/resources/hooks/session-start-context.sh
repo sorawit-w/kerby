@@ -33,7 +33,7 @@ SRC=$(printf '%s\n' "$PAYLOAD" | sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\
 # No jq, no python: it must run wherever sh runs.
 ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../.." >/dev/null 2>&1 && pwd -P )"
 # Then go to the session's project folder (session-checkout.sh says how).
-START_DIR="$PWD"
+PROC_DIR="$PWD"; START_DIR="$PWD"
 if [[ -r "$ROOT/resources/scripts/session-checkout.sh" ]]; then
   source "$ROOT/resources/scripts/session-checkout.sh"
   enter_session_checkout "$PAYLOAD"
@@ -55,8 +55,8 @@ elif [[ "$PTRP" != "$ROOT" ]]; then PSTATE="pointer names $PTR, not this copy �
 else PSTATE="pointer ok"; fi
 echo "kerby engine $VERSION at $ROOT — launcher: $LSTATE; $PSTATE"
 echo ""
-if [[ ! . -ef "$START_DIR" ]]; then
-  echo "DATA> project folder in use: $(printf '%s' "$PWD" | LC_ALL=C tr -d '\000-\037\177') (another checkout than the one where the session started)"
+if [[ ! . -ef "$PROC_DIR" || ! . -ef "$START_DIR" ]]; then
+  echo "DATA> project folder in use: $(printf '%s' "$PWD" | LC_ALL=C tr -d '\000-\037\177')"
   echo ""
 fi
 
@@ -162,11 +162,14 @@ print_rulebook() { # $1 = id; $2 = builtin | external
 # Usually one lock: this folder's. It is normally git-ignored, so a new worktree has none,
 # and then the start folder's counts. With both, the rules of both print: the hook cannot
 # tell a session that entered a worktree from one that only did `cd` into it, and a rule
-# printed for nothing costs less than a rule lost.
+# printed for nothing costs less than a rule lost. With neither, the process folder's.
 reinject_rules() {
-  local lock flat sel sel_list id kind found="" before="" picks="" ids=""
+  local dir lock flat sel sel_list id kind found="" before="" picks="" ids="" how=" exactly as \`kerby load\` did"
+  local dirs=(. "$START_DIR")
+  [[ -f ".kerby/rulebooks.lock" || -f "$START_DIR/.kerby/rulebooks.lock" ]] || dirs=("$PROC_DIR")
   echo "=== kerby: context was compacted — rulebook text re-injected (install-trusted, from $ROOT) ==="
-  for lock in ".kerby/rulebooks.lock" "$START_DIR/.kerby/rulebooks.lock"; do
+  for dir in "${dirs[@]}"; do
+    lock="$dir/.kerby/rulebooks.lock"
     [[ -f "$lock" ]] || continue
     found=1; before="$picks"
     flat=$(tr -d '\n\r' < "$lock")
@@ -187,8 +190,9 @@ reinject_rules() {
   fi
   sel_list=$(printf '%s' "${ids# }" | sed 's/ /, /g')
   [[ -n "$sel_list" ]] || sel_list='(none)'
-  echo "The rules below govern this session exactly as \`kerby load\` did — selection: base (floor) + $sel_list. If anything looks truncated, invoke kerby (args: reload)."
-  [[ -n "$before" && "$before" != "$picks" ]] && echo "This checkout and the one where the session started select different rulebooks, so the rules of both are here."
+  [[ -n "$before" && "$before" != "$picks" ]] && how=""
+  echo "The rules below govern this session$how — selection: base (floor) + $sel_list. If anything looks truncated, invoke kerby (args: reload)."
+  [[ -z "$how" ]] && echo "Two locks select different rulebooks, this project folder's and the start folder's, so the rules of both are here."
   echo ""
   print_rulebook base builtin
   for id in $picks; do

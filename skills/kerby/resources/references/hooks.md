@@ -54,15 +54,19 @@ can be in the main checkout. So the three SessionStart hooks below first find th
    does not change it. Without that variable, the folder of the hook process. The variable
    chooses only the project folder, never where kerby's own files come from.
 2. **The same project folder in the session's checkout** — when `.cwd` in the hook input is
-   in another checkout of the same repository. `.cwd` is not used as the folder itself. After
-   such a move, one `DATA>` line names the folder in use.
+   in another checkout of the same repository. `.cwd` is not used as the folder itself.
+
+When the folder in use is not the one where the hook process began, or not the start folder,
+one `DATA>` line names it. A session that was started in a subfolder uses that subfolder as its
+project folder, so it does not find a lock in the repository root.
 
 What git does not carry into a new worktree:
 
 - **`.kerby/rulebooks.lock`** — when the worktree has none, the lock of the start folder
   counts, so the rules still come back after a compaction. When both have one and they select
   different rulebooks, the rules of both come back. The hook cannot tell a session that
-  entered a worktree from one that only did `cd` into it.
+  entered a worktree from one that only did `cd` into it. When neither has one, the lock of
+  the folder where the hook process began counts.
 - **`agent-context.yaml`** — when the worktree has none, an opt-out in the start folder counts.
 - **`STATUS.md` and the log, in a project that ignores `.kerby/`** — a worktree session does
   not show those of the main checkout. Read them there.

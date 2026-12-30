@@ -474,16 +474,17 @@ for c in "$CO/a wt" "$CO/a wt/sub"; do
 done
 # A lock in each checkout: the hook cannot tell a session that entered the worktree from
 # one that only did `cd` into it, so no rule may be lost. Each rulebook prints once.
-NOTE='^This checkout and the one where the session started select different rulebooks'
+NOTE='^Two locks select different rulebooks'
+ASLOAD='exactly as `kerby load` did'
 lock_for "$CO/a wt" skill-authoring
 OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
 [[ "$(bodies "$OUT_CO")" == "--- skill-authoring: rules/evaluator-gate.md ---"$'\n'"--- swe: BOOTSTRAP.md ---" ]] \
   && [[ "$(echo "$OUT_CO" | grep -c '^--- base: rules/no-print-secret.md ---$')" == 1 ]] && echo "$OUT_CO" | grep -q "$NOTE" \
-  && echo "$OUT_CO" | grep -qF 'selection: base (floor) + skill-authoring, swe.' \
+  && echo "$OUT_CO" | grep -qF 'selection: base (floor) + skill-authoring, swe.' && ! echo "$OUT_CO" | grep -qF "$ASLOAD" \
   && pass "checkout: compact, two locks that differ -> the rules of both, the worktree's first" || fail "checkout: two locks that differ: $(bodies "$OUT_CO")"
 lock_for "$CO/a wt" swe
 OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
-[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && ! echo "$OUT_CO" | grep -q "$NOTE" \
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && ! echo "$OUT_CO" | grep -q "$NOTE" && echo "$OUT_CO" | grep -qF "$ASLOAD" \
   && pass "checkout: compact, two locks with the same selection -> once, no note" || fail "checkout: the same selection twice: $(bodies "$OUT_CO")"
 printf '{ "selected": ["swe"], "rulebooks": [ { "id": "swe", "origin": "local" } ] }\n' > "$CO/a wt/.kerby/rulebooks.lock"
 OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
@@ -502,13 +503,27 @@ says "session entered the worktree and a subfolder -> the worktree's state" work
 [[ "$(bodies "$(cpd "$CO/main" "$CO/a wt/sub" "$CO/a wt/sub" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
   && pass "checkout: compact in the entered worktree -> the start folder's lock" || fail "checkout: compact in the entered worktree lost the rules"
 
-# One line names the checkout, only when it is not the one where the session started.
-OUT_CO=$(co "$CO/main" "$CO/a wt/sub")
-[[ "$(echo "$OUT_CO" | grep -c 'project folder in use')" == 1 ]] && echo "$OUT_CO" | grep -qxF "DATA> project folder in use: $CO/a wt (another checkout than the one where the session started)" \
-  && echo "$OUT_CO" | head -1 | grep -q '^kerby engine ' \
-  && pass "checkout: a move is named once, behind DATA>, after the heartbeat" || fail "checkout: the move is not named: $(echo "$OUT_CO" | grep 'in use')"
-{ co "$CO/main" "$CO/main/sub"; co "$CO/main" "$CO/other"; cpd "$CO/main" "$CO/main/sub" "$CO/main/sub"; } | grep -q 'project folder in use' \
-  && fail "checkout: a move was named without a move" || pass "checkout: no move -> no line"
+# One line names the folder in use when it is not the folder where the hook process began,
+# or not the start folder. A plain session gets no such line.
+inuse() { # $1 = label, $2 = folder ("" = no line), $3 = output
+  [[ "$(echo "$3" | grep 'project folder in use')" == "${2:+DATA> project folder in use: $2}" ]] && echo "$3" | head -1 | grep -q '^kerby engine ' \
+    && pass "checkout: folder line: $1" || fail "checkout: folder line: $1: $(echo "$3" | grep 'in use')"
+}
+inuse "process in main, .cwd in the worktree -> the worktree" "$CO/a wt" "$(co "$CO/main" "$CO/a wt/sub")"
+inuse "session entered the worktree -> the worktree" "$CO/a wt" "$(cpd "$CO/main" "$CO/a wt" "$CO/a wt")"
+inuse "session moved into a subfolder -> the start folder" "$CO/main" "$(cpd "$CO/main" "$CO/main/sub" "$CO/main/sub")"
+inuse "session moved into another repository -> the start folder" "$CO/main" "$(cpd "$CO/main" "$CO/other" "$CO/other")"
+inuse "plain session -> none" "" "$(cpd "$CO/main" "$CO/main" "$CO/main")"
+inuse "plain session without the variable -> none" "" "$(co "$CO/main" "$CO/main")"
+inuse "session started in the worktree -> none" "" "$(cpd "$CO/a wt" "$CO/a wt" "$CO/a wt")"
+
+# No lock in the project folder or the start folder: the process folder's comes last.
+OUT_CO=$(cpd "$CO/a wt" "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && pass "checkout: compact, a lock only in the process folder -> its rules" || fail "checkout: the process folder's lock was not read"
+lock_for "$CO/a wt" skill-authoring
+OUT_CO=$(cpd "$CO/a wt" "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- skill-authoring: rules/evaluator-gate.md ---" ]] && pass "checkout: compact, the process folder's lock is only the last choice" || fail "checkout: the process folder's lock was read beside another: $(bodies "$OUT_CO")"
+rm "$CO/a wt/.kerby/rulebooks.lock"
 lock_for "$CO/other" skill-authoring
 [[ "$(bodies "$(co "$CO/main" "$CO/other" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
   && pass "checkout: compact, another repository's lock is not read" || fail "checkout: another repository's lock was read"

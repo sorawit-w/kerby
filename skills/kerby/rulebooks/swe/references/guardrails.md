@@ -100,6 +100,8 @@ Non-secret configuration (default email destinations, default locales, feature t
 
 ### Environment Files
 
+**Before you write a `.env.example`** (or another template), read `references/project-entry.md` § `.env.example` placeholder policy: it covers the values and the comments.
+
 `protect-env` is narrower than "never touch a `.env`", because the two classes of env file carry opposite risks:
 
 | Class | In git? | Commit scan can see it? | The real risk | Guard |
