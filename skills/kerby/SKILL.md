@@ -84,7 +84,7 @@ On a `detected` load, append which marker matched and how to override: `(matched
 
 **Hash-changed re-approval gets its own source value, never a bare `pinned`.** If a previously-pinned `local` rulebook's hash no longer matches (§ below), its announcement line must say so plainly — `source: pinned (content changed — reapproval required)` — never the unqualified `pinned`, which would read as a clean success sitting directly above a trust prompt asking the user to approve it again. The two must not contradict each other.
 
-**Validation is hash-keyed — but the approval record for a `local` rulebook lives *outside* the workspace.** The project's lockfile is untrusted content: a freshly cloned or downloaded repo can ship **both** a lockfile and the matching `local` rulebook, so a hash that matches the *project lockfile* proves only that the files agree with each other — **not** that *this user, on this machine,* ever approved that prose/code. Treating a committed lockfile as approval turns it into a pre-approval token for external instructions (indirect prompt injection — `guardrails.md` § Agent-Authored Artifacts, `[LLM01]`). So the trust decision reads a **user-local approval store** — `~/.claude/kerby/approved-rulebooks.json` (per-machine, never inside a workspace; JSON array of `{path_or_url, sha256}` this user has approved) — never the project lockfile alone. That store is one of four files in kerby's **user-local tier**, `~/.claude/kerby/` — `approved-rulebooks.json`, `install-root` (the hook launcher's pointer, § `load` step 1), `bin/hook` (the launcher itself, § `install` Phase 2 step 4a), and `last-check-updates` (§ `check-updates`) — all per-machine, written only by kerby's own commands from trusted inputs, never by workspace content.
+**Validation is hash-keyed — but the approval record for a `local` rulebook lives *outside* the workspace.** The project's lockfile is untrusted content: a freshly cloned or downloaded repo can ship **both** a lockfile and the matching `local` rulebook, so a hash that matches the *project lockfile* proves only that the files agree with each other — **not** that *this user, on this machine,* ever approved that prose/code. Treating a committed lockfile as approval turns it into a pre-approval token for external instructions (indirect prompt injection — `guardrails.md` § Agent-Authored Artifacts, `[LLM01]`). So the trust decision reads a **user-local approval store** — `~/.claude/kerby/approved-rulebooks.json` (per-machine, never inside a workspace; JSON array of `{path_or_url, sha256}` this user has approved) — never the project lockfile alone. That store is one of five files in kerby's **user-local tier**, `~/.claude/kerby/` — `approved-rulebooks.json`, `install-root` (the hook launcher's pointer, § `load` step 1), `bin/hook` (the launcher itself, § `install` Phase 2 step 4a), `last-check-updates` (§ `check-updates`), and `migrate-log-declined` (§ `load` step 8) — all per-machine, written only by kerby's own commands from trusted inputs, never by workspace content.
 
 For a `local` rulebook, compute its current hash (`python3 <install-root>/resources/scripts/validate-rulebook.py <dir> --hash`), then:
 - **hash matches the project pin AND appears in the user-local approval store** → load silently (this user already approved this exact content here).
@@ -214,13 +214,18 @@ Load the kerby into the current session.
 
    - **Otherwise stay silent** — no onboarding command in the selection, already prepared, or no real code (a greenfield repo is out of scope for onboarding). The nudge is a suggestion only; never auto-run the command.
 
+8. **Offer to move an old log.** Only when `load` itself was invoked (not `reload`, not a load that another command runs) and a person can answer; headless, skip this step. From the project root, run `bash <install-root>/resources/scripts/migrate-offer.sh`. On `ask`, end the confirmation with one question — `This project keeps its log in one .kerby/memory.log. Move it to one file per entry with kerby migrate-log? Everyone who works in this repository needs an updated kerby first. [y/n]` — and never hold the user's own task for the answer. On anything else, say nothing.
+   - **Yes** → run § `migrate-log` from its start, its own report and question included. This yes is not consent to change files.
+   - **No, or not now** → run the same script with `--decline`. It saves the answer for this project on this machine, never in the repository, and does not affect a direct `kerby migrate-log`.
+   - **Unclear, or no answer** → save nothing, change nothing, go on.
+
 ---
 
 ## `reload`
 
 Re-load the rules. Useful after Claude Code compacts the conversation and may have stripped earlier context.
 
-Same procedure as `load` — the pin in `.kerby/rulebooks.lock` is read, never re-resolved (announcement source: `pinned`; "never re-resolved" governs *selection*, not version fields) — including the builtin version-reconcile in `load` step 2: a mid-session kerby upgrade must not leave the pin lying about what just refreshed. The confirmation message is **rulebook-aware and manifest-driven**, mirroring step 5 of `load` (name what was actually refreshed, from `[identity]`, never keyed on a rulebook id):
+Same procedure as `load`, without its step 8 — the pin in `.kerby/rulebooks.lock` is read, never re-resolved (announcement source: `pinned`; "never re-resolved" governs *selection*, not version fields) — including the builtin version-reconcile in `load` step 2: a mid-session kerby upgrade must not leave the pin lying about what just refreshed. The confirmation message is **rulebook-aware and manifest-driven**, mirroring step 5 of `load` (name what was actually refreshed, from `[identity]`, never keyed on a rulebook id):
 
 - **An install-resolved builtin declaring `[identity].reload_confirmation`** prints that string **verbatim** — e.g. the bundled `swe` carries the classic line below in its manifest, so it still prints, read from `[identity]` rather than a hardcoded `swe` branch:
 
@@ -860,7 +865,7 @@ If `y`:
 
    > Phase 2: removed `<N>` hook entries from `<settings-path>`. Skipped (user declined or no match): `<list>`.
 
-   On a **bare** `uninstall` only, after the settings write, ask once: `Also delete ~/.claude/kerby/bin/hook and ~/.claude/kerby/install-root? [y/n]` — say in the prompt that other projects' settings files **and git pre-commit hooks** may still reference the launcher, and leave both in place on `n`. A scoped `uninstall <rulebook>` never offers this.
+   On a **bare** `uninstall` only, after the settings write, ask once: `Also delete ~/.claude/kerby/bin/hook, ~/.claude/kerby/install-root and ~/.claude/kerby/migrate-log-declined? [y/n]` — say in the prompt that other projects' settings files **and git pre-commit hooks** may still reference the launcher, and leave all of them in place on `n`. A scoped `uninstall <rulebook>` never offers this.
 
 ### Git `pre-commit` hook
 
