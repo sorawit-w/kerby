@@ -117,6 +117,14 @@ run --apply; [[ $RC -eq 0 && -f .kerby/memory/2026-05/2026-05-05T0505Z-undated.m
 repo; printf '*.log\n' > .gitignore; commit 2026-01-01T00:00:00Z init
 { printf 'Task: Undated first\n\n'; rec 2026-05-05T05:05:00Z "Dated"; } > .kerby/memory.log
 run; echo "$OUT" | grep -q '2026-05-05T0505Z-undated-first' && pass "no record before → the next dated record" || fail "leading undated: $OUT"
+# An exclude pattern with a slash is read from the repository root, so the advice must
+# carry the folder that holds .kerby/. Following it word for word is the test.
+repo; printf '*.log\n' > .gitignore; mkdir -p pkg/app/.kerby; commit 2026-01-01T00:00:00Z init; cd pkg/app || exit 1
+rec 2026-05-05T05:05:00Z "Nested" > .kerby/memory.log; run
+pattern=$(echo "$OUT" | sed -n 's/.*first add \([^ ]*\) to .*/\1/p'); file=$(echo "$OUT" | sed -n 's/.*first add [^ ]* to \([^;]*\);.*/\1/p')
+[[ "$pattern" == pkg/app/.kerby/memory/ && -f "$file" ]] && pass "a .kerby/ in a subfolder: the warning names the path from the repository root" || fail "subfolder advice: '$pattern' to '$file'"
+[[ -f "$file" ]] && echo "$pattern" >> "$file"; run
+[[ $RC -eq 0 ]] && ! echo "$OUT" | grep -q 'not tracked by git' && pass "a .kerby/ in a subfolder: following the warning works" || fail "subfolder advice does not work: rc=$RC $OUT"
 
 # 4. Every stop, and nothing changes.
 base() { repo; rec 2026-08-01T10:00:00Z "First change" > .kerby/memory.log; commit 2026-08-02T00:00:00Z init; }
