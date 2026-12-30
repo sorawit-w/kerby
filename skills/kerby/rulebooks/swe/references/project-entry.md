@@ -100,7 +100,7 @@ STRIPE_SECRET_KEY=your_stripe_secret_key
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_your_secret_key_here         # prefix in value
-STRIPE_SECRET_KEY=sk_test_51AbcDef...                  # real-looking
+STRIPE_SECRET_KEY=sk_test_...                          # real-looking
 AWS_SECRET_ACCESS_KEY=AKIA...                          # real-looking
 GITHUB_TOKEN=ghp_placeholder                           # prefix in value
 ```

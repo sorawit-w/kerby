@@ -123,7 +123,7 @@ A real `.env` is different in kind, and that difference does not depend on scann
 | Case | Why |
 |---|---|
 | An **existing** env-family file that is not a template | Replacing it overwrites contents git may not hold |
-| A **relative** path, templates included | The hook cannot know the agent's cwd, so every filesystem test below would run against the wrong directory. Fails closed |
+| A **relative** path, templates included | The hook does not resolve relative paths, so it refuses them: every filesystem test below could run against the wrong directory. Fails closed |
 | A **symlink** with an env-family name | `.env.example -> .env` is a template *name* pointing at the credential *file*; trusting the name hands over the inode. A dangling symlink is the same problem on the create path — the write follows it to the target |
 | A **hard-linked** template | `ln .env .env.sample` gives the credential inode a second, allow-listed name. No path resolution can see that; link count can |
 | A template that is **not a regular file** | A FIFO or device named `.env.example` has one link and is not a symlink, so it passed both checks above |

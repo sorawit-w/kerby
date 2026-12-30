@@ -6,7 +6,7 @@ Use this reference to structure multi-session, multi-file projects into phases, 
 
 > **Note:** Examples below use `bun` commands. Adapt to your project's toolchain (`npm`, `yarn`, `pnpm`, `deno`, etc.).
 
-> **See also:** `references/roadmap.md` — the lighter-weight feature inventory at project root (`ROADMAP.md`). Implementation plans are spawned from complex roadmap items (typically complexity ≥ 7) and collapse back into a `[x]` checkbox when the plan completes. Use the roadmap for the menu; use this guide only when an item needs phased multi-session execution.
+> **See also:** `references/roadmap.md` — the lighter-weight feature inventory at project root (`ROADMAP.md`). Implementation plans are spawned from complex roadmap items (typically complexity ≥ 7) and collapse back into a `[x]` checkbox when the plan completes (an item that is still `[!]` stays `[!]`). Use the roadmap for the menu; use this guide only when an item needs phased multi-session execution.
 
 ---
 

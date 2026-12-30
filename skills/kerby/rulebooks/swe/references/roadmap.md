@@ -158,7 +158,7 @@ A finishing-checklist self-check ("`ROADMAP.md` reflects the work just shipped")
 
 ## Relationship to Other Docs
 
-- **`references/implementation-planning.md`** — when a `ROADMAP.md` item is complex enough to need a phased multi-session execution plan, spawn an implementation plan as a separate doc. The roadmap item stays as a single line; the plan doc handles the detail. Collapse back to `[x]` on the roadmap when the plan completes.
+- **`references/implementation-planning.md`** — when a `ROADMAP.md` item is complex enough to need a phased multi-session execution plan, spawn an implementation plan as a separate doc. The roadmap item stays as a single line; the plan doc handles the detail. Collapse back to `[x]` on the roadmap when the plan completes; an item that is still `[!]` stays `[!]` (§ Update Discipline).
 - **`.kerby/knowledge/`** — captures *why* a feature was built a certain way. Roadmap captures *what* is built or planned. Cross-reference from a roadmap item to a knowledge entry when the design rationale matters (e.g., `- [x] Auth (Clerk) — see [decision-auth.md](.kerby/knowledge/decision-auth.md)`).
 - **`.kerby/STATUS.md`** — ephemeral session state ("currently working on X, blocked on Y"). Roadmap is durable across sessions; STATUS.md is reset/overwritten as work moves.
 - **The log** (`.kerby/memory/`) — one entry per change, never edited after it lands. Roadmap is curated and edited.

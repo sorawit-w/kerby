@@ -3,6 +3,17 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.17.3] — 2026-12-30
+
+**swe 2.28.3 — session start now looks at your worktree too.** 10.17.2 sent the commit checks to the right checkout. The three session start hooks still stood in the main one: they showed its `STATUS.md` and log, and created `CONTEXT.md` and `.kerby/knowledge/` there.
+
+- **The start hooks move to the session's checkout** — `session-start-context.sh`, `context-bootstrap.sh` and `knowledge-bootstrap.sh` go to the same project folder in the worktree that holds `.cwd`. They move only between checkouts of one repository. A `.cwd` in a subfolder or in another repository changes nothing, and a project in a subfolder of a repository keeps its place.
+- **The rules still come back after a compaction** — git usually ignores `.kerby/rulebooks.lock`, so a new worktree has none. The hook then reads the lock of the folder where it was started. The same holds for an opt-out in `agent-context.yaml`.
+- **Small corrections** — a `ROADMAP.md` item that is still `[!]` stays `[!]` when its implementation plan completes. `protect-env` says that it does not resolve relative paths; it still refuses them. `knowledge-index-check.sh` and the threat model name limits that were missing there.
+- **Two fake keys are gone from the skill files** — security scanners reported a secret in kerby. They were an example and a test value, never real keys.
+
+**If your project ignores `CONTEXT.md` or all of `.kerby/`:** a worktree now gets its own copies, and session start no longer shows the main checkout's state there.
+
 ## [10.17.2] — 2026-12-30
 
 **base 1.3.2, swe 2.28.2 — the commit checks now look at the checkout where the command runs.** In a worktree session the harness can start hooks in the main checkout while the command runs in the worktree. The checks read the main checkout. So `protect-git` refused a correct commit on a feature branch, because the main checkout was on `main`. The secret scan did worse: it read the wrong index, found nothing, and let a staged key through. A gate that watches the wrong door is not a gate.

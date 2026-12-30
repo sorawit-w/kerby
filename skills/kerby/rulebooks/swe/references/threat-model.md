@@ -93,7 +93,7 @@ Split out of the table above because it is the one row whose limits are easy to 
 | b | wrappers — `sudo git commit`, `env FOO=1 git commit` | needs a per-tool CLI model |
 | c | a git alias — `git ci` | resolves at runtime |
 | d | **any `cd` that fails at runtime** — `cd /missing \|\| git commit`, `cd /missing ; git commit`, `cd '~' ; git commit` | the cwd after a failed `cd` is not statically knowable. The hook replays the `cd` and, when the replay fails, scans nothing. Falling back to the caller's cwd would catch the `;`/`\|\|` forms but FALSE-BLOCK the `&&` form, where the commit never runs — and a false block in a non-disablable floor is the worse failure |
-| e | subshells, bare `cd`/`cd -`, cumulative relative `-C` | a static pass cannot resolve them |
+| e | subshells, `{ … }`, `pushd`, bare `cd`/`cd -`, cumulative relative `-C` | a static pass cannot resolve them |
 | f | a target named by a **variable** — `git -C "$TARGET_REPO" commit` | the value exists only at runtime. The hook copies `$TARGET_REPO` literally, scans a path that does not exist, and reports clean. **Structurally unfixable by any static parser**; pinned as a test so it stays visible |
 
 **(b) and (d) — and pathspec scoping — were implemented and then removed on purpose.** `-n` takes a value for `nice` but not `sudo`, and a wrapper's option value can itself be the word `git`; every attempt produced FALSE BLOCKS. Over-blocking a non-disablable floor is a worse failure than the gap it closes — successive review rounds each fixed a gap and introduced a new false block or fail-open, so the loop was stopped rather than continued.

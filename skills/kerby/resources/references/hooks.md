@@ -43,6 +43,21 @@ which is the failure this replaces. `kerby status` reports the launcher and
 pointer state; the SessionStart heartbeat (the first line of every session in which that
 hook is registered and enabled) does too.
 
+### Which checkout the SessionStart hooks use
+
+In a worktree session the harness can run hooks in the main checkout, while `.cwd` in the
+hook input is the worktree. So the three SessionStart hooks below first move to the same
+project folder in the checkout that holds `.cwd` (`resources/scripts/session-checkout.sh`).
+They do this only between checkouts of one repository. They do not use `.cwd` itself: it can
+be a subfolder, or another repository. In every other case they stay where they were started.
+
+Two files are often not in a new worktree, because git does not carry them there. When the
+worktree has no `.kerby/rulebooks.lock` or no `agent-context.yaml`, the hooks read the one
+in the folder where they were started. So the rules still come back after a compaction, and
+an opt-out still counts.
+
+---
+
 ### SessionStart → Context Injection
 
 **Script:** `hooks/session-start-context.sh`
