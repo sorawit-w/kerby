@@ -21,10 +21,9 @@ esac
 # `fork` inherits the parent's tool results and `resume` restores the transcript,
 # so only `compact` needs it. The read is guarded so a manual run with a terminal
 # on stdin does not block. No jq, no python: sed and awk only, like the rest.
-SRC=""
-if [[ ! -t 0 ]]; then
-  SRC=$(sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' | head -1)
-fi
+PAYLOAD=""
+[[ ! -t 0 ]] && PAYLOAD=$(cat 2>/dev/null)
+SRC=$(printf '%s\n' "$PAYLOAD" | sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' | head -1)
 
 # Engine heartbeat — the first line of every session in which this hook is
 # registered and enabled. Root is THIS script's own location (the copy
@@ -33,6 +32,12 @@ fi
 # reads only the pointer file, never KERBY_DIR, so neither does this check.
 # No jq, no python: it must run wherever sh runs.
 ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../.." >/dev/null 2>&1 && pwd -P )"
+# Then go to the session's project folder (session-checkout.sh says how).
+PROC_DIR="$PWD"; START_DIR="$PWD"
+if [[ -r "$ROOT/resources/scripts/session-checkout.sh" ]]; then
+  source "$ROOT/resources/scripts/session-checkout.sh"
+  enter_session_checkout "$PAYLOAD"
+fi
 VERSION="unknown"; [[ -r "$ROOT/VERSION" ]] && VERSION=$(tr -d '[:space:]' < "$ROOT/VERSION") && VERSION="${VERSION:-unknown}"
 LAUNCHER="${HOME:-}/.claude/kerby/bin/hook"
 if   [[ -z "${HOME:-}" ]]; then LSTATE="HOME unset — launcher state unknown"
@@ -50,6 +55,10 @@ elif [[ "$PTRP" != "$ROOT" ]]; then PSTATE="pointer names $PTR, not this copy �
 else PSTATE="pointer ok"; fi
 echo "kerby engine $VERSION at $ROOT — launcher: $LSTATE; $PSTATE"
 echo ""
+if [[ ! . -ef "$PROC_DIR" || ! . -ef "$START_DIR" ]]; then
+  echo "DATA> project folder in use: $(printf '%s' "$PWD" | LC_ALL=C tr -d '\000-\037\177')"
+  echo ""
+fi
 
 # CEILING, stated: this awk reads the manifest forms kerby's own builtins use —
 # one `key = "value"` or `key = 'value'` per line, `[[check]]` tables, a bare
@@ -116,14 +125,17 @@ lock_entries() { # stdin: the flattened lock; stdout: one entry per line
 # leaves its rulebook folder is refused. The workspace therefore steers nothing
 # beyond WHICH builtins print. An external rulebook gets one line and no text:
 # admitting its prose is the trust prompt's job, and only `load`/`reload` run it.
-print_rulebook() { # $1 = id; $2 = "implicit" for the floor, else the flattened lock text
-  local id="$1" flat="$2" dir body
+is_builtin() { # $1 = id; $2 = the flattened lock text
   # One entry per line (string-aware, above), then both keys tested on that line —
   # JSON key order is not significant, so an entry written `origin` before `id`
   # classifies the same as the loader's own.
-  if [[ "$flat" != implicit ]] && ! printf '%s' "$flat" | lock_entries \
-      | grep -E "\"id\"[[:space:]]*:[[:space:]]*\"$id\"" \
-      | grep -qE '"origin"[[:space:]]*:[[:space:]]*"builtin"'; then
+  printf '%s' "$2" | lock_entries \
+    | grep -E "\"id\"[[:space:]]*:[[:space:]]*\"$1\"" \
+    | grep -qE '"origin"[[:space:]]*:[[:space:]]*"builtin"'
+}
+print_rulebook() { # $1 = id; $2 = builtin | external
+  local id="$1" dir body
+  if [[ "$2" != builtin ]]; then
     echo "rulebook $id is not a builtin — not re-injected; invoke kerby (args: reload) to restore it through the trust prompt."
     return
   fi
@@ -147,26 +159,45 @@ print_rulebook() { # $1 = id; $2 = "implicit" for the floor, else the flattened 
   done < <(eager_bodies "$dir")
 }
 
+# Three folders can hold the lock: the project folder in use, the start folder, and the
+# folder where this hook began. Usually they are one folder. A lock is normally git-ignored,
+# so a new worktree has none. The hook cannot tell a session that entered a worktree from
+# one that only did `cd` into it, and `/cd` to another project moves only the last folder.
+# So the rules of every lock print, each rulebook once: a rule printed for nothing costs
+# less than a rule lost, and a lock can only choose builtins.
 reinject_rules() {
-  local lock=".kerby/rulebooks.lock" flat sel sel_list id
+  local dir lock flat sel sel_list id kind found="" before="" picks="" ids="" how=" exactly as \`kerby load\` did"
   echo "=== kerby: context was compacted — rulebook text re-injected (install-trusted, from $ROOT) ==="
-  if [[ ! -f "$lock" ]]; then
+  for dir in . "$START_DIR" "$PROC_DIR"; do   # the same folder again adds nothing
+    lock="$dir/.kerby/rulebooks.lock"
+    [[ -f "$lock" ]] || continue
+    before="$picks"
+    flat=$(tr -d '\n\r' < "$lock")
+    sel=$(printf '%s' "$flat" \
+      | sed -n 's/.*"selected"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' \
+      | tr ',' '\n' \
+      | sed -n 's/^[[:space:]]*"\([a-z0-9][a-z0-9]*\(-[a-z0-9][a-z0-9]*\)*\)"[[:space:]]*$/\1/p')
+    for id in $sel; do
+      is_builtin "$id" "$flat" && kind=builtin || kind=external
+      case " $picks " in *" $id:$kind "*) ;; *) picks="$picks $id:$kind" ;; esac
+      case " $ids " in *" $id "*) ;; *) ids="$ids $id" ;; esac
+    done
+    [[ -n "$found" && "$picks" != "$before" ]] && how=""
+    found=1
+  done
+  if [[ -z "$found" ]]; then
     echo "No .kerby/rulebooks.lock here — nothing to re-inject. Invoke the kerby skill (args: load) before the next edit."
     echo ""
     return
   fi
-  flat=$(tr -d '\n\r' < "$lock")
-  sel=$(printf '%s' "$flat" \
-    | sed -n 's/.*"selected"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' \
-    | tr ',' '\n' \
-    | sed -n 's/^[[:space:]]*"\([a-z0-9][a-z0-9]*\(-[a-z0-9][a-z0-9]*\)*\)"[[:space:]]*$/\1/p')
-  sel_list=$(printf '%s' "$sel" | tr '\n' ' ' | sed 's/ *$//; s/ /, /g')
+  sel_list=$(printf '%s' "${ids# }" | sed 's/ /, /g')
   [[ -n "$sel_list" ]] || sel_list='(none)'
-  echo "The rules below govern this session exactly as \`kerby load\` did — selection: base (floor) + $sel_list. If anything looks truncated, invoke kerby (args: reload)."
+  echo "The rules below govern this session$how — selection: base (floor) + $sel_list. If anything looks truncated, invoke kerby (args: reload)."
+  [[ -z "$how" ]] && echo "The locks of this project folder, the start folder and the hook's own folder select different rulebooks, so the rules of all of them are here."
   echo ""
-  print_rulebook base implicit
-  for id in $sel; do
-    print_rulebook "$id" "$flat"
+  print_rulebook base builtin
+  for id in $picks; do
+    print_rulebook "${id%:*}" "${id#*:}"
   done
   echo "=== end of re-injected rules ==="
   echo ""

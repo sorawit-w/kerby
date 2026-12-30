@@ -3,6 +3,21 @@
 All notable changes to `kerby` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semver.
 
+## [10.17.3] — 2026-12-30
+
+**swe 2.28.3 — the rules come back after a compaction, also when the session had moved into a subfolder.** The session start hooks worked in the folder of the last `cd`. After a compaction there, they found no `.kerby/rulebooks.lock`, and the session went on without its rules. Sometimes they also created `CONTEXT.md` and `.kerby/knowledge/` in the subfolder, or showed the state of another repository. In a desktop worktree session they stood in the main checkout instead. A guard who follows you around does not guard the gate.
+
+- **The start hooks go to the project folder first** — `session-start-context.sh`, `context-bootstrap.sh` and `knowledge-bootstrap.sh` start from `CLAUDE_PROJECT_DIR`, the folder where the session started, and not from the folder of the last `cd`. When the session works in another checkout of the same repository, they move to the same project folder there, and one line names it. Without the variable, they start where the harness puts them, as before.
+- **No rule is lost between two checkouts** — git usually ignores the lock, so a new worktree has none, and the hook then reads the one of the start folder. When the locks of these folders select different rulebooks, the rules of all of them come back. An opt-out in `agent-context.yaml` also counts from the start folder.
+- **After a compaction, the bootstrap hooks create nothing** — the session has already started once.
+- **After `/cd` to another project** — the rules of both projects come back, but `STATUS.md` and the log are still those of the project where the session started.
+- **On Debian and other systems with an old mawk** — a CSS color such as `#1a2b3c` in `STATUS.md` no longer counts as a SHA, which could block a correct commit.
+- **`.env.example` advice that passes the gate** (`project-entry.md`) — the recommended comment spelled a key prefix out, and kerby's own secret scan blocked it when no scanner was installed. The comment now describes the prefix in words.
+- **Small corrections** — a `ROADMAP.md` item that is still `[!]` stays `[!]` when its implementation plan completes. `protect-env` says that it does not resolve relative paths; it still refuses them. `knowledge-index-check.sh` and the threat model name limits that were missing there.
+- **Two fake keys are gone from the skill files** — security scanners reported a secret in kerby. They were an example and a test value, never real keys.
+
+**If your project ignores `CONTEXT.md` or all of `.kerby/`:** a worktree now gets its own copies, and session start no longer shows the main checkout's state there.
+
 ## [10.17.2] — 2026-12-30
 
 **base 1.3.2, swe 2.28.2 — the commit checks now look at the checkout where the command runs.** In a worktree session the harness can start hooks in the main checkout while the command runs in the worktree. The checks read the main checkout. So `protect-git` refused a correct commit on a feature branch, because the main checkout was on `main`. The secret scan did worse: it read the wrong index, found nothing, and let a staged key through. A gate that watches the wrong door is not a gate.

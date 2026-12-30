@@ -43,6 +43,40 @@ which is the failure this replaces. `kerby status` reports the launcher and
 pointer state; the SessionStart heartbeat (the first line of every session in which that
 hook is registered and enabled) does too.
 
+### Which project folder the SessionStart hooks use
+
+The harness does not always start a hook in the project folder. After a `cd` that persists,
+the hook process can be in a subfolder or in another repository. In a worktree session it
+can be in the main checkout. So the three SessionStart hooks below first find the folder
+(`resources/scripts/session-checkout.sh`):
+
+1. **The start folder** — `CLAUDE_PROJECT_DIR`, the folder where the session started. A `cd`
+   does not change it. Without that variable, the folder of the hook process. The variable
+   chooses only the project folder, never where kerby's own files come from.
+2. **The same project folder in the session's checkout** — when `.cwd` in the hook input is
+   in another checkout of the same repository. `.cwd` is not used as the folder itself.
+
+When the folder in use is not the one where the hook process began, or not the start folder,
+one `DATA>` line names it. A session that was started in a subfolder uses that subfolder as its
+project folder, so it does not find a lock in the repository root. After `/cd` to another
+project the hook process begins in the new project, so the rules of both projects come back, but
+`STATUS.md` and the log are still those of the project where the session started.
+
+What git does not carry into a new worktree:
+
+- **`.kerby/rulebooks.lock`** — after a compaction the hook reads the lock of the project folder
+  in use, of the start folder, and of the folder where the hook process began. So the rules
+  still come back in a worktree without a lock. When the locks select different rulebooks, the
+  rules of all of them come back: the hook cannot tell which selection the session wants, and
+  a rule printed for nothing costs less than a rule lost. A lock can only choose builtins.
+- **`agent-context.yaml`** — when the worktree has none, an opt-out in the start folder counts.
+- **`STATUS.md` and the log, in a project that ignores `.kerby/`** — a worktree session does
+  not show those of the main checkout. Read them there.
+
+After a compaction the two bootstrap hooks create nothing: the session has already started once.
+
+---
+
 ### SessionStart → Context Injection
 
 **Script:** `hooks/session-start-context.sh`

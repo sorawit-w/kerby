@@ -91,8 +91,8 @@ STRIPE_SECRET_KEY=your_stripe_test_secret_key          # descriptive
 STRIPE_SECRET_KEY=<your-secret-key>                    # angle-bracketed
 STRIPE_SECRET_KEY=REPLACE_ME                           # flag token
 
-# Prefix belongs in a comment, not the value:
-# STRIPE_SECRET_KEY format: sk_test_* (development) / sk_live_* (production)
+# The key format belongs in a comment, in words, never in the value:
+# STRIPE_SECRET_KEY starts with "sk", then "test" (development) or "live" (production)
 STRIPE_SECRET_KEY=your_stripe_secret_key
 ```
 
@@ -100,15 +100,16 @@ STRIPE_SECRET_KEY=your_stripe_secret_key
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_your_secret_key_here         # prefix in value
-STRIPE_SECRET_KEY=sk_test_51AbcDef...                  # real-looking
+STRIPE_SECRET_KEY=sk_test_...                          # prefix and dots
 AWS_SECRET_ACCESS_KEY=AKIA...                          # real-looking
 GITHUB_TOKEN=ghp_placeholder                           # prefix in value
 ```
 
 The rule: a placeholder value MUST NOT carry a service-specific secret
 prefix (`sk_`, `pk_live_`, `AKIA`, `ghp_`, `xoxb-`, etc.) even when
-paired with obvious filler text. Put the prefix in a comment on the
-line above if you need to document the key format.
+paired with obvious filler text. If you need to document the key format,
+describe the prefix in words in a comment on the line above. A scanner
+reads comments too, so a prefix written out there can still block the commit.
 
 ### 6. Setup Linter + Formatter
 

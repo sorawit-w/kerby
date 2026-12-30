@@ -19,7 +19,7 @@ It deliberately does **not** block:
 
 Once a path is classified as env-family by its basename, these block whatever it is named — because an allow-list of filenames is only safe if a filename cannot be made to mean another file:
 
-- **relative paths** — the hook cannot know the agent's cwd, so every filesystem test would run against the wrong directory. Fails closed, templates included.
+- **relative paths** — the hook does not resolve them, so it refuses them: a filesystem test could run against the wrong directory. Fails closed, templates included.
 - **symlinks** with an env-family name — `.env.example -> .env` aliases the credential file, and a dangling one is followed by the write.
 - **hard-linked templates** — `ln .env .env.sample` shares the inode where no path resolution can see it; link count can.
 
@@ -53,12 +53,16 @@ Makes BOOTSTRAP §3's high-stakes path override **[enforced-partial]** instead o
 
 ---
 
-### PreToolUse → git commit (three independent hooks)
+### PreToolUse → git commit (four independent hooks)
 
-Three hooks register on `Bash` running `git commit`, and run independently — a
-hard floor from `base`, swe's own soft advisory, and (v2.13.0) swe's commit-time
-STATUS.md provenance check. Before v9.3 the first two lived in one bundled script;
-they are now cleanly separated.
+Four hooks register on `Bash` running `git commit`, and run independently — a
+hard floor from `base`, swe's own soft advisory, and swe's two commit-time blocks:
+STATUS.md provenance (v2.13.0) and knowledge index freshness (v2.26.0). Before v9.3
+the first two lived in one bundled script; they are now cleanly separated.
+
+These commit checks, and `protect-git.sh`, start in the `.cwd` of the tool call: in a
+worktree session the harness can run a hook in the main checkout while the command runs
+in the worktree. Without a usable `.cwd` they stay where the harness started them.
 
 **a. Secret scan — the base floor (hard-block).**
 **Script:** `<install-root>/rulebooks/base/hooks/pre-commit-check.sh` (base's, not swe's)

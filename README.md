@@ -220,7 +220,7 @@ These are not decoration. They are what every verdict comes back to:
 
 ## Status
 
-Current release: `10.17.2` — base 1.3.2, swe 2.28.2: in a worktree session, the commit checks (secret scan included) now look at the checkout where the command runs, not at the main one.
+Current release: `10.17.3` — swe 2.28.3: the rules come back after a compaction also when the session had moved into a subfolder, and session start shows the state of the worktree where you work.
 
 **Opinionated — read first.** Each rulebook carries its author's opinions; read a
 rulebook's README before adopting it, and fork-and-edit rather than file feature requests

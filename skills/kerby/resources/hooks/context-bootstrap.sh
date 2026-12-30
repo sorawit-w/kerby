@@ -22,15 +22,33 @@ case ",${CODING_RULES_HOOK_DISABLED:-}," in
   *,context-bootstrap,*) exit 0 ;;
 esac
 
+# Go to the session's project folder (session-checkout.sh says how). SCRIPT_DIR is
+# resolved first: BASH_SOURCE can be a relative path.
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+START_DIR="$PWD"
+PAYLOAD=""
+[[ ! -t 0 ]] && PAYLOAD=$(cat 2>/dev/null)
+if [[ -r "$SCRIPT_DIR/../scripts/session-checkout.sh" ]]; then
+  source "$SCRIPT_DIR/../scripts/session-checkout.sh"
+  enter_session_checkout "$PAYLOAD"
+fi
+
+# After a compaction the session has already started once, so there is nothing to scaffold.
+COMPACT_RE='"source"[[:space:]]*:[[:space:]]*"compact"'
+[[ "$PAYLOAD" =~ $COMPACT_RE ]] && exit 0
+
 # Opt-out check: context.enabled: false in agent-context.yaml disables.
 # Default is enabled (any other value, or missing config, treated as on).
-if [[ -f "agent-context.yaml" ]]; then
+# An opt-out that git does not carry into a new worktree still counts.
+CONFIG="agent-context.yaml"
+[[ -f "$CONFIG" ]] || CONFIG="$START_DIR/agent-context.yaml"
+if [[ -f "$CONFIG" ]]; then
   if awk '
     /^context:[[:space:]]*$/ { in_block=1; next }
     in_block && /^[^[:space:]]/ { in_block=0 }
     in_block && /^[[:space:]]+enabled:[[:space:]]*false[[:space:]]*$/ { found=1 }
     END { exit found ? 0 : 1 }
-  ' agent-context.yaml; then
+  ' "$CONFIG"; then
     exit 0
   fi
 fi
@@ -42,7 +60,6 @@ if [[ -f "CONTEXT.md" || -f "GLOSSARY.md" || -f "GLOSSARY-MAP.md" ]]; then
 fi
 
 # Resolve template path. Prefer $KERBY_DIR; fall back to script-relative.
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 TEMPLATE=""
 if [[ -n "${KERBY_DIR:-}" && -f "$KERBY_DIR/resources/templates/CONTEXT.md.template" ]]; then
   TEMPLATE="$KERBY_DIR/resources/templates/CONTEXT.md.template"

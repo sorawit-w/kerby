@@ -46,6 +46,9 @@
 #   - The PreToolUse door reads the index BEFORE the command runs, so a `git add` or
 #     `-a` inside the same command is seen only by the git door. A wrapper (`env`,
 #     `bash -c`) or alias is not recognised as a commit; the git door covers both.
+#   - The PreToolUse door reads only the repo at the tool call's .cwd, NOT a `-C`/`cd`
+#     target: a commit into another repo may be blocked on, or pass, this repo's index.
+#     The git door covers that too, because git resolves the target.
 #   - The git door is skipped by `git commit --no-verify` and exists only where
 #     install Phase 3 was accepted. The PreToolUse door still sees `--no-verify`.
 #   - FAILS OPEN, visibly (additionalContext; stderr in --git-hook mode), exit 0,

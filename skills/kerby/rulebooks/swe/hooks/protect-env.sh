@@ -27,10 +27,10 @@
 #   1. Classify on the BASENAME, never the full path. `/repo/.env.d/notes.txt`
 #      is not an env file; matching the whole path blocked it and told the user
 #      it held credentials.
-#   2. Env-family paths must be ABSOLUTE. This hook cannot know the agent's cwd,
-#      so a relative path makes every later test (exists? symlink? hard link?) a
-#      guess against the wrong directory. Fail closed. Claude Code's Edit/Write
-#      pass absolute paths, so this costs nothing real.
+#   2. Env-family paths must be ABSOLUTE. This hook does not resolve relative
+#      paths, so it refuses them: every later test (exists? symlink? hard link?)
+#      would be a guess against the wrong directory. Fail closed. Claude Code's
+#      Edit/Write pass absolute paths, so this costs nothing real.
 #   3. No symlinks, ever. `.env.example -> .env` is a template NAME pointing at
 #      the credential FILE; trusting the name hands over the inode. A dangling
 #      symlink is just as bad on the create path — the write follows it to the

@@ -9,6 +9,7 @@
 # Exit 0 = all assertions pass; non-zero = a failure.
 
 set -u
+unset CLAUDE_PROJECT_DIR   # set when the harness itself runs this file; each case sets its own
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 HOOK="$SCRIPT_DIR/session-start-context.sh"
@@ -260,7 +261,7 @@ echo "$OUT_RJ" | grep -q 'No .kerby/rulebooks.lock here — nothing to re-inject
 # 11f. Delete-swe drill: an install copy that ships only base + skill-authoring,
 #      with a pin selecting swe → base prose, one "does not ship" nudge, exit 0.
 INST="$TMP/inst"; mkdir -p "$INST/resources/hooks" "$INST/rulebooks"
-cp "$HOOK" "$INST/resources/hooks/session-start-context.sh"
+cp "$HOOK" "$INST/resources/hooks/session-start-context.sh"   # no session-checkout.sh beside it: the hook then stays where it is
 cp -R "$ENGINE_ROOT/rulebooks/base" "$INST/rulebooks/base"
 cp -R "$ENGINE_ROOT/rulebooks/skill-authoring" "$INST/rulebooks/skill-authoring"
 cat > "$RJ_TMP/.kerby/rulebooks.lock" <<'EOF'
@@ -437,6 +438,109 @@ awk 'BEGIN { for (i = 0; i < 2700; i++) printf "ก" }' > "$SZ/.kerby/STATUS.md"
 rm "$SZ/.kerby/STATUS.md"
 (cd "$SZ" && HOME="$HOME_T" bash "$HOOK" </dev/null) | grep -q "$HINT" && fail "size hint without a STATUS.md" || pass "no STATUS.md → no size hint"
 rm -rf "$SZ"
+
+# 14. Which checkout (10.17.3). In a worktree session the harness can run the hook in
+#     the main checkout while the payload's .cwd is the worktree. The location rules
+#     themselves are tested in context-bootstrap.test.sh; here: what this hook reads.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+CO="$(cd "$(mktemp -d)" && pwd -P)"
+mkrepo() { # $1 = folder
+  mkdir -p "$1/sub"; touch "$1/sub/f"; git -C "$1" init -q; git -C "$1" add .; git -C "$1" commit -qm x
+}
+state() { mkdir -p "$1/.kerby"; printf 'state of %s\n' "$2" > "$1/.kerby/STATUS.md"; entry "$1" 2026-05 2026-05-01T0000Z-a.md "log of $2" DONE; }
+co() { # $1 = process folder, $2 = .cwd (no quotes or backslashes), $3 = source
+  printf '{"session_id":"x","cwd":"%s","source":"%s"}' "$2" "${3:-startup}" | ( cd "$1" && HOME="$HOME_T" bash "$HOOK" 2>"$CO/err" )
+}
+mkrepo "$CO/main"; git -C "$CO/main" worktree add -q -b wt "$CO/a wt"; mkrepo "$CO/other"
+state "$CO/main" main; state "$CO/a wt" worktree; state "$CO/other" other
+says() { # $1 = label, $2 = word whose state must be the only one shown, $3 = output
+  [[ "$(echo "$3" | grep -E '(state|log) of ')" == "$(printf 'DATA> state of %s\nDATA> 2026-05-01T0000Z-a.md | log of %s\nDATA> Task: log of %s' "$2" "$2" "$2")" && ! -s "$CO/err" ]] \
+    && pass "checkout: $1" || fail "checkout: $1: $(echo "$3" | grep -E '(state|log) of ') $(cat "$CO/err")"
+}
+says "process in main, .cwd is the worktree -> the worktree's state" worktree "$(co "$CO/main" "$CO/a wt")"
+says ".cwd is a subfolder of the worktree -> the worktree's state" worktree "$(co "$CO/main" "$CO/a wt/sub")"
+says ".cwd is a subfolder of the process checkout -> its state" main "$(co "$CO/main" "$CO/main/sub")"
+says ".cwd is another repository -> never that repository's state" main "$(co "$CO/main" "$CO/other")"
+# The lock is git-ignored, so a new worktree has none: the rules must still come back.
+lock_for() { mkdir -p "$1/.kerby"; printf '{ "selected": ["%s"], "rulebooks": [ { "id": "%s", "origin": "builtin" } ] }\n' "$2" "$2" > "$1/.kerby/rulebooks.lock"; }
+bodies() { echo "$1" | grep -oE '^--- (swe|skill-authoring): (BOOTSTRAP|rules/evaluator-gate)\.md ---$'; }
+lock_for "$CO/main" swe
+for c in "$CO/a wt" "$CO/a wt/sub"; do
+  OUT_CO=$(co "$CO/main" "$c" compact)
+  [[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && echo "$OUT_CO" | grep -q '^DATA> state of worktree$' \
+    && pass "checkout: compact, no lock in the worktree -> the process folder's lock, the worktree's state (${c##*/})" \
+    || fail "checkout: compact without a worktree lock: rules '$(bodies "$OUT_CO")' (${c##*/})"
+done
+# A lock in each checkout: the hook cannot tell a session that entered the worktree from
+# one that only did `cd` into it, so no rule may be lost. Each rulebook prints once.
+NOTE='^The locks of this project folder, .* select different rulebooks'
+ASLOAD='exactly as `kerby load` did'
+lock_for "$CO/a wt" skill-authoring
+OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- skill-authoring: rules/evaluator-gate.md ---"$'\n'"--- swe: BOOTSTRAP.md ---" ]] \
+  && [[ "$(echo "$OUT_CO" | grep -c '^--- base: rules/no-print-secret.md ---$')" == 1 ]] && echo "$OUT_CO" | grep -q "$NOTE" \
+  && echo "$OUT_CO" | grep -qF 'selection: base (floor) + skill-authoring, swe.' && ! echo "$OUT_CO" | grep -qF "$ASLOAD" \
+  && pass "checkout: compact, two locks that differ -> the rules of both, the worktree's first" || fail "checkout: two locks that differ: $(bodies "$OUT_CO")"
+lock_for "$CO/a wt" swe
+OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && ! echo "$OUT_CO" | grep -q "$NOTE" && echo "$OUT_CO" | grep -qF "$ASLOAD" \
+  && pass "checkout: compact, two locks with the same selection -> once, no note" || fail "checkout: the same selection twice: $(bodies "$OUT_CO")"
+printf '{ "selected": ["swe"], "rulebooks": [ { "id": "swe", "origin": "local" } ] }\n' > "$CO/a wt/.kerby/rulebooks.lock"
+OUT_CO=$(co "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && echo "$OUT_CO" | grep -q '^rulebook swe is not a builtin' \
+  && pass "checkout: compact, a local fork there and the builtin here -> nudge and the builtin's rules" || fail "checkout: a fork with the same id hid the builtin: $(bodies "$OUT_CO")"
+
+# CLAUDE_PROJECT_DIR is where the session started; the hook process and .cwd follow a `cd`.
+cpd() { ( export CLAUDE_PROJECT_DIR="$1"; shift; co "$@" ); }
+rm "$CO/a wt/.kerby/rulebooks.lock"
+for d in main/sub other; do
+  says "session moved into $d -> the start folder's state" main "$(cpd "$CO/main" "$CO/$d" "$CO/$d")"
+  [[ "$(bodies "$(cpd "$CO/main" "$CO/$d" "$CO/$d" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
+    && pass "checkout: compact after a move into $d -> the rules come back" || fail "checkout: compact after a move into $d lost the rules"
+done
+says "session entered the worktree and a subfolder -> the worktree's state" worktree "$(cpd "$CO/main" "$CO/a wt/sub" "$CO/a wt/sub")"
+[[ "$(bodies "$(cpd "$CO/main" "$CO/a wt/sub" "$CO/a wt/sub" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
+  && pass "checkout: compact in the entered worktree -> the start folder's lock" || fail "checkout: compact in the entered worktree lost the rules"
+
+# One line names the folder in use when it is not the folder where the hook process began,
+# or not the start folder. A plain session gets no such line.
+inuse() { # $1 = label, $2 = folder ("" = no line), $3 = output
+  [[ "$(echo "$3" | grep 'project folder in use')" == "${2:+DATA> project folder in use: $2}" ]] && echo "$3" | head -1 | grep -q '^kerby engine ' \
+    && pass "checkout: folder line: $1" || fail "checkout: folder line: $1: $(echo "$3" | grep 'in use')"
+}
+inuse "process in main, .cwd in the worktree -> the worktree" "$CO/a wt" "$(co "$CO/main" "$CO/a wt/sub")"
+inuse "session entered the worktree -> the worktree" "$CO/a wt" "$(cpd "$CO/main" "$CO/a wt" "$CO/a wt")"
+inuse "session moved into a subfolder -> the start folder" "$CO/main" "$(cpd "$CO/main" "$CO/main/sub" "$CO/main/sub")"
+inuse "session moved into another repository -> the start folder" "$CO/main" "$(cpd "$CO/main" "$CO/other" "$CO/other")"
+inuse "plain session -> none" "" "$(cpd "$CO/main" "$CO/main" "$CO/main")"
+inuse "plain session without the variable -> none" "" "$(co "$CO/main" "$CO/main")"
+inuse "session started in the worktree -> none" "" "$(cpd "$CO/a wt" "$CO/a wt" "$CO/a wt")"
+
+# The process folder's lock counts too, after the other two.
+OUT_CO=$(cpd "$CO/a wt" "$CO/main" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---" ]] && ! echo "$OUT_CO" | grep -q "$NOTE" \
+  && pass "checkout: compact, a lock only in the process folder -> its rules, no note" || fail "checkout: the process folder's lock was not read"
+lock_for "$CO/other" skill-authoring
+[[ "$(bodies "$(co "$CO/main" "$CO/other" compact)")" == "--- swe: BOOTSTRAP.md ---" ]] \
+  && pass "checkout: compact, only .cwd in another repository -> its lock is not read" || fail "checkout: another repository's lock was read"
+# `/cd` to another project: the hook process and .cwd are there, the variable stays.
+OUT_CO=$(cpd "$CO/main" "$CO/other" "$CO/other" compact)
+[[ "$(bodies "$OUT_CO")" == "--- swe: BOOTSTRAP.md ---"$'\n'"--- skill-authoring: rules/evaluator-gate.md ---" ]] && echo "$OUT_CO" | grep -q "$NOTE" && ! echo "$OUT_CO" | grep -qF "$ASLOAD" \
+  && echo "$OUT_CO" | grep -q '^DATA> state of main$' && ! echo "$OUT_CO" | grep -q 'state of other' \
+  && pass "checkout: compact after /cd to a project with another lock -> the rules of both, the start folder's state" || fail "checkout: compact after /cd: $(bodies "$OUT_CO")"
+# Three folders, three locks: each rulebook once, in the order used, start, process.
+lock_for "$CO/a wt" skill-authoring
+printf '{ "selected": ["swe", "mine"], "rulebooks": [ { "id": "swe", "origin": "builtin" }, { "id": "mine", "origin": "local" } ] }\n' > "$CO/other/.kerby/rulebooks.lock"
+OUT_CO=$(cpd "$CO/main" "$CO/other" "$CO/a wt" compact)
+[[ "$(bodies "$OUT_CO")" == "--- skill-authoring: rules/evaluator-gate.md ---"$'\n'"--- swe: BOOTSTRAP.md ---" ]] \
+  && [[ "$(echo "$OUT_CO" | grep -c '^rulebook mine is not a builtin')" == 1 ]] && echo "$OUT_CO" | grep -qF 'selection: base (floor) + skill-authoring, swe, mine.' && echo "$OUT_CO" | grep -q "$NOTE" \
+  && pass "checkout: compact, three locks -> every rulebook once" || fail "checkout: three locks: $(bodies "$OUT_CO")"
+rm "$CO/a wt/.kerby/rulebooks.lock" "$CO/other/.kerby/rulebooks.lock"
+rm "$CO/main/.kerby/rulebooks.lock"
+co "$CO/main" "$CO/a wt" compact | grep -q '^No .kerby/rulebooks.lock here' \
+  && pass "checkout: compact, no lock in either checkout -> the load nudge" || fail "checkout: no nudge without any lock"
+rm -rf "$CO"
 
 echo "---"
 if [[ "$FAILS" -eq 0 ]]; then

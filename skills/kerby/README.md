@@ -214,7 +214,7 @@ Two folders, two jobs — the v7 split made physical:
 
 - **`hooks/`** — the SessionStart services (`session-start-context.sh`, `knowledge-bootstrap.sh`, `context-bootstrap.sh`) plus knowledge tooling (`knowledge-reindex.sh`, `knowledge-lint.sh` — advisory `.kerby/knowledge/` integrity check; `--strict` to fail on findings).
 - **`templates/`** — the state templates (`STATUS.md`, `KNOWLEDGE.md`, `CONTEXT.md`) the services scaffold into a project's `.kerby/`.
-- **`scripts/`** — `validate-rulebook.py`, the manifest/trust validator every `load` runs; the hook launcher; `migrate-log.sh`, which does the work of `kerby migrate-log`; and `migrate-offer.sh`, which tells `load` whether to offer it.
+- **`scripts/`** — `validate-rulebook.py`, the manifest/trust validator every `load` runs; the hook launcher; `session-checkout.sh`, which the SessionStart services use to find the session's checkout; `migrate-log.sh`, which does the work of `kerby migrate-log`; and `migrate-offer.sh`, which tells `load` whether to offer it.
 - **`commands/`** — the instructions for `migrate-log` and `compact-status`, read only when the command runs.
 - **`references/`** — engine docs: `hooks.md` (registration + lifecycle) and `multi-tool.md` (Claude Code / Codex / Cursor wiring).
 
